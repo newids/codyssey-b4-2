@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>B4-2 수행 과정과 결과</title>
+<style>html,body{margin:0;background:#f3f5fb}canvas{display:block;width:100vw;height:auto}</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+const D = /*DATA*/null;
+const g = document.getElementById("c").getContext("2d");
+const W = 1920, H = 1080, L = 140, R = 1780;
+const C = {bg:"#f3f5fb", ink:"#0b1020", mute:"#525c7a", line:"#b9c3e4", pale:"#e2e8f8", before:"#c2570c", beforeT:"#f3c9a6", after:"#1240e0", afterT:"#b9c8fb", stop:"#d5d8df", white:"#fff"};
+const SANS = 'Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif', MONO = '"RobotoMono Nerd Font Mono","Roboto Mono",Menlo,Pretendard,monospace';
+
+/* ---------- 도구 ---------- */
+const clamp = x => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const out = x => 1 - Math.pow(1 - x, 4);
+const io = x => x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2;
+const mix = (a, b, k) => a + (b - a) * k;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const blend = (a, b, k) => { const p = hex(a), q = hex(b); return "#" + p.map((v, i) => Math.round(mix(v, q[i], k)).toString(16).padStart(2, "0")).join(""); };
+const font = o => `${o.w || 500} ${o.s || 30}px ${o.m ? MONO : SANS}`;
+function width(s, o) { g.font = font(o); g.letterSpacing = (o.s >= 60 ? -o.s * .02 : 0) + "px"; return g.measureText(s).width; }
+function text(s, x, y, o = {}) {
+  const a = o.a ?? 1; if (a <= 0) return 0;
+  const w = width(s, o);
+  g.save(); g.globalAlpha *= a; g.fillStyle = o.c || C.ink; g.textAlign = o.al || "left"; g.textBaseline = "alphabetic";
+  g.fillText(s, x, y); g.restore(); return w;
+}
+/* 글줄이 자기 줄 아래에서 올라온다. k: 등장 0..1, q: 퇴장 0..1 */
+function rise(s, x, y, o, k, q = 0) {
+  if (k <= 0 || q >= 1) return;
+  const z = o.s || 30;
+  g.save(); g.beginPath(); g.rect(0, y - z * 1.02, W, z * 1.36); g.clip();
+  text(s, x, y + (1 - out(k)) * z * 1.35 - io(q) * z * 1.35, o); g.restore();
+}
+function line(pts, c, w = 6, dash) {
+  if (pts.length < 2) return;
+  g.save(); g.strokeStyle = c; g.lineWidth = w; g.lineCap = dash ? "butt" : "round"; g.lineJoin = "round"; if (dash) g.setLineDash(dash);
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.restore();
+}
+function dot(x, y, r, c, stroke, sw = 5) {
+  if (r <= 0) return;
+  g.beginPath(); g.arc(x, y, r, 0, 7); if (c) { g.fillStyle = c; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = sw; g.stroke(); }
+}
+function box(x, y, w, h, r, c, stroke, sw = 5) {
+  if (w <= 0 || h <= 0) return;
+  g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); if (c) { g.fillStyle = c; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = sw; g.stroke(); }
+}
+function group(a, f, x = 0, y = 0, s = 1) { if (a <= 0) return; g.save(); g.globalAlpha *= a; g.translate(x, y); g.scale(s, s); f(); g.restore(); }
+function typed(s, x, y, t, o, cps = 60) { const n = Math.floor(t * cps); if (n > 0) { text(s.slice(0, n), x, y, o); if (n < s.length) box(x + width(s.slice(0, n), o) + 4, y - o.s * .8, o.s * .5, o.s, 2, o.c || C.ink); } }
+function wrap(s, max, o) { const r = []; let cur = ""; for (const w of s.split(" ")) { const n = cur ? cur + " " + w : w; if (width(n, o) > max && cur) { r.push(cur); cur = w; } else cur = n; } return [...r, cur]; }
+const run = n => D.runs[n];
+const secs = s => s < 120 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`;
+const SIG = {137: "SIGKILL", 143: "SIGTERM"};
+const VAR = {oom: "MEMORY_LIMIT", cpu: "CPU_MAX_OCCUPY", deadlock: "MULTI_THREAD_ENABLE"};
+const cmdOf = n => { const v = VAR[n.split("-")[0]]; return `$ scripts/run-scenario.sh ${n} ${v}=${run(n).env[v]}`; };
+const val = (c, p) => run(`${c}-${p}`).env[VAR[c]];
+
+/* 장면 머리: 큰 제목(순서대로 교체) + 명령 */
+function heads(t, list, size = 72) {
+  list.forEach(([a, s, c], i) => { const b = list[i + 1]?.[0] ?? 1e9; if (t >= a && t < b + .35) rise(s, L, 172, {s: size, w: 800, c}, seg(t, a, a + .6), seg(t, b, b + .3)); });
+}
+function command(t, list) {
+  list.forEach(([a, s], i) => { const b = list[i + 1]?.[0] ?? 1e9; if (t >= a && t < b) typed(s, L, 236, t - a, {s: 28, m: 1, c: C.mute}); });
+}
+
+/* ---------- 장면 ---------- */
+const beatY = (x, amp) => { const p = ((x % 640) + 640) % 640 - 320; const f = (c, w, h) => h * Math.exp(-(((p - c) / w) ** 2)); return -amp * (f(-60, 20, 24) - f(-14, 9, 40) + f(6, 10, 190) - f(28, 11, 70) + f(90, 28, 34)); };
+function lifeline(t, y, amp, a, b, c = C.ink) { const p = []; for (let x = a; x <= b; x += 3) p.push([x, y + beatY(x - t * 210, amp)]); line(p, c, 7); }
+
+function title(t) {
+  const q = seg(t, 5.2, 6);
+  lifeline(t, 820, 1 - io(seg(t, 5, 5.9)), 0, W * out(seg(t, 0, 1.8)));
+  rise("컴퓨터가 갑자기", L, 300, {s: 128, w: 800}, seg(t, .5, 1.3), q);
+  rise("느려지거나 멈췄을 때", L, 450, {s: 128, w: 800}, seg(t, .7, 1.5), q);
+  rise("원인을 찾아 고치는 여덟 단계", L, 550, {s: 52, w: 500, c: C.mute}, seg(t, 1.8, 2.5), q);
+}
+
+const STEPS = [["환경 준비", 3], ["탐색 실행", 2], ["OOM", 6], ["CPU Spike", 6], ["Deadlock", 8], ["원인 분석", 6], ["보너스 (선택)", 4], ["리포트·Issue", 3]];
+const HOURS = STEPS.reduce((s, x) => s + x[1], 0);
+const stepX = i => L + (R - L) * STEPS.slice(0, i).reduce((s, x) => s + x[1], 0) / HOURS;
+function map(t) {
+  const z = io(seg(t, 5.9, 7)), y = mix(820, 620, io(seg(t, 0, .8)));
+  heads(t, [[.2, "수행 가이드는 증거를 남기는 순서다"], [5.9, ""]]);
+  const fade = 1 - seg(t, 5.9, 6.4);
+  line([[mix(0, L, io(seg(t, 0, .8))), y], [mix(W, R, io(seg(t, 0, .8))), y]], blend(C.ink, C.bg, 1 - fade), 7);
+  STEPS.forEach(([name, h], i) => {
+    const k = out(seg(t, .9 + i * .28, 1.5 + i * .28)), x = stepX(i), w = (R - L) * h / HOURS, core = i > 1 && i < 5;
+    const at = i === 0 ? 1 : fade;
+    group(at * clamp(k * 3), () => {
+      if (i) dot(x, y, 17 * k, core ? C.before : C.ink);
+      const up = i % 2 === 0;
+      if (i || z < .02) {
+        const al = i === 7 ? "right" : "left", tx = i === 7 ? R : x - 12;
+        text(name, tx, y + (up ? -74 : 100), {s: core ? 48 : 38, w: 700, c: core ? C.before : C.ink, a: k, al});
+        text(`${i + 1}단계 · ${h}시간`, tx, y + (up ? -36 : 142), {s: 27, c: C.mute, a: k, al});
+      }
+    });
+    if (i < 8) { const s = seg(t, 3.6, 5) * HOURS - STEPS.slice(0, i).reduce((s, x) => s + x[1], 0); if (s > 0) line([[x, y], [x + w * clamp(s / h), y]], blend(core ? C.before : C.ink, C.bg, 1 - fade), 15); }
+  });
+  rise("막대 길이는 가이드의 권장 시간. 절반 이상을 세 장애에 쓴다.", L, 900, {s: 34, c: C.mute}, seg(t, 3.6, 4.2), seg(t, 5.7, 6));
+  const k0 = out(seg(t, .9, 1.5));
+  if (z > 0) shell(z, 0); else dot(L, y, 17 * k0, C.ink);
+}
+/* 1단계 점이 컨테이너로 커진다 */
+function shell(z, back) {
+  const x = mix(L - 17, L, z), y = mix(603, 290, z), w = mix(34, R - L, z), h = mix(34, 640, z);
+  box(x, y, w, h, mix(17, 36, z), blend(C.ink, C.white, clamp(z * 1.6)), C.ink, 6);
+}
+
+function prep(t) {
+  const q = seg(t, 7.9, 8.4), z = 1 - io(seg(t, 8.1, 9));
+  heads(t, [[.1, "1단계. 격리된 리눅스에서 조건부터 맞춘다"], [7.9, ""]]);
+  command(t, [[.7, "$ scripts/setup-agent-home.sh && scripts/preflight.sh"], [7.9, ""]]);
+  shell(z);
+  if (z < .98) return;
+  g.save(); g.globalAlpha = 1 - q;
+  text("Ubuntu 24.04 컨테이너, 일반 사용자 ubuntu", L + 60, 366, {s: 30, c: C.mute, a: seg(t, .3, .8)});
+  let n = 0;
+  D.preflight.forEach(([name, marks], i) => {
+    const y = 446 + i * 78;
+    text(name, L + 60, y, {s: 36, w: 600, a: seg(t, 1.6 + n * .16, 1.9 + n * .16)});
+    marks.forEach((m, j) => {
+      const k = out(seg(t, 1.7 + n * .16, 2.05 + n * .16)); n++;
+      const x = 900 + j * 62;
+      dot(x, y - 12, 20 * k, m === "OK" ? C.after : C.white, m === "OK" ? null : C.before, 5);
+      if (k > .5 && m === "OK") line([[x - 9, y - 12], [x - 2, y - 5], [x + 9, y - 19]], C.white, 4);
+      if (k > .5 && m !== "OK") text("!", x, y - 1, {s: 30, w: 800, c: C.before, al: "center"});
+      if (m !== "OK") text("파일 형식 확인 필요", x + 40, y - 1, {s: 28, c: C.mute, a: k});
+    });
+  });
+  const all = D.preflight.flatMap(p => p[1]), ok = all.filter(m => m === "OK").length, bad = all.filter(m => m === "FAIL").length;
+  const k = seg(t, 5, 5.5);
+  rise(`${ok}`, 1700, 690, {s: 170, w: 800, c: C.after, al: "right"}, k);
+  rise("항목 통과", 1700, 750, {s: 36, w: 600, al: "right"}, seg(t, 5.15, 5.6));
+  rise(bad ? "PREFLIGHT FAIL" : "PREFLIGHT PASS", 1700, 850, {s: 40, w: 700, m: 1, c: C.after, al: "right"}, seg(t, 5.6, 6.1));
+  g.restore();
+}
+
+/* 세 손잡이: 한 번에 하나만 움직인다 */
+const KNOBS = [["oom", 50, 512, "MB"], ["cpu", 10, 100, "%"], ["deadlock", 0, 1, ""]];
+const pos = (i, v) => { const [, a, b] = KNOBS[i]; const n = v === "true" ? 1 : v === "false" ? 0 : +v; return 760 + 860 * (n - a) / (b - a); };
+const LOOSE = ["512", "100", "false"];
+function design(t) {
+  const q = seg(t, 9.2, 9.7), carry = io(seg(t, 9.2, 10));
+  heads(t, [[.1, "2단계. 기본값으로 한 번 돌려 로그부터 읽는다"], [2.7, "한 번에 값 하나만 바꾼다"], [9.2, ""]]);
+  command(t, [[.6, "$ scripts/run-scenario.sh explore-default"], [2.7, ""]]);
+  const act = t < 3.3 ? -1 : t < 5.2 ? 0 : t < 7.1 ? 1 : 2, u = t - [3.3, 5.2, 7.1][Math.max(act, 0)];
+  KNOBS.forEach(([c, , , unit], i) => {
+    const y = 420 + i * 200, k = out(seg(t, 2.6 + i * .12, 3.2 + i * .12)); if (k <= 0) return;
+    const on = act === i, b = pos(i, val(c, "before")), a = pos(i, val(c, "after")), free = pos(i, LOOSE[i]);
+    const move = on ? mix(mix(free, b, io(seg(u, 0, .45))), a, io(seg(u, .85, 1.35))) : t > [5.2, 7.1, 99][i] ? mix(a, free, io(seg(t, [5.2, 7.1, 99][i], [5.6, 7.5, 100][i]))) : free;
+    const col = on ? (u < .85 ? C.before : C.after) : C.mute;
+    group(1 - (i ? q : 0), () => {
+      group(1 - q, () => {
+        text(["케이스 A · OOM", "케이스 B · CPU Spike", "케이스 C · Deadlock"][i], L, y - 12, {s: 40, w: 700, c: on ? C.ink : C.mute, a: k});
+        text(VAR[c], L, y + 32, {s: 28, m: 1, c: C.mute, a: k});
+        const shown = on ? (u < .85 ? val(c, "before") : val(c, "after")) : t > [5.2, 7.1, 99][i] || act < i ? LOOSE[i] : val(c, "after");
+        text(shown + unit, move, y - 40, {s: 44, w: 700, c: col, al: "center", a: k});
+        dot(move, y, 22 * k, col);
+      });
+      const yy = i ? y : mix(y, chartY(+val("oom", "before"), 0), carry);
+      if (!i && carry > 0) line([[mix(760, L, carry), yy], [mix(1620, R, carry), yy]], blend(C.line, C.ink, carry), 5, carry > .6 ? [18, 14] : null);
+      else line([[760, y], [mix(760, 1620, k), y]], C.line, 8);
+      if (carry <= 0) dot(move, y, 22 * k, col);
+    });
+  });
+  rise("나머지 둘은 가장 느슨하게 고정한다. 그래야 결과의 원인이 하나로 남는다.", L, 950, {s: 34, c: C.mute}, seg(t, 3.4, 4), seg(t, 9, 9.3));
+}
+
+/* 케이스 A */
+const BASE = 930, TOP = 300;
+const rng = z => ({x: mix(run("oom-before").alive, run("oom-after").alive, z) * 1.16, y: mix(+val("oom", "before"), +val("oom", "after"), z) * 1.22});
+const chartY = (v, z) => BASE - (BASE - TOP) * v / rng(z).y;
+const chartX = (s, z) => L + (R - L) * s / rng(z).x;
+function oomPath(name, upto) {
+  const r = run(name), last = r.app.at(-1)[0];
+  const p = r.mon.map(m => [m[0], m[1]]); if (r.lastRss) p.push([last, r.lastRss]);
+  const o = []; for (let i = 0; i < p.length; i++) { if (p[i][0] <= upto) o.push(p[i]); else { if (i) { const [a, b] = [p[i - 1], p[i]], k = (upto - a[0]) / (b[0] - a[0]); o.push([upto, mix(a[1], b[1], k)]); } break; } }
+  return o;
+}
+const slope = n => { const m = run(n).mon, a = m[0], b = m.at(-1); return (b[1] - a[1]) / (b[0] - a[0]); };
+function area(p, z, line_, fill, drop = 0) {
+  if (p.length < 2) return;
+  const q = p.map(([s, v]) => [chartX(s, z), mix(chartY(v, z), BASE, drop)]);
+  g.beginPath(); g.moveTo(q[0][0], BASE); q.forEach(a => g.lineTo(...a)); g.lineTo(q.at(-1)[0], BASE); g.fillStyle = fill; g.fill(); line(q, line_, 7);
+  return q.at(-1);
+}
+function oom(t) {
+  const b = run("oom-before"), a = run("oom-after"), z = io(seg(t, 9.6, 10.8)), q = io(seg(t, 17.3, 18)), end = p => p.app.at(-1)[0];
+  const sb = seg(t, 2.2, 7) * end(b), sa = seg(t, 11, 14.8) * end(a);
+  heads(t, [[.1, "3단계. OOM: 메모리가 계속 차오른다"], [7.1, "한도에 닿자 스스로 종료했다", C.before], [9.6, "한도를 올려 같은 실행을 반복한다"], [14.9, "더 오래 버텼을 뿐, 누수는 그대로다", C.after], [17.2, ""]]);
+  command(t, [[.6, cmdOf("oom-before")], [9.7, cmdOf("oom-after")], [17.2, ""]]);
+  const ly = mix(chartY(+val("oom", "before"), 0), chartY(+val("oom", "after"), 1), z), limit = Math.round(mix(+val("oom", "before"), +val("oom", "after"), z));
+  const pa = oomPath("oom-after", sa), pb = oomPath("oom-before", sb);
+  const ea = area(pa, z, C.after, C.afterT, q), eb = area(pb, z, C.before, C.beforeT, q);
+  line([[L, BASE], [R, BASE]], C.ink, 4);
+  group(1 - q, () => {
+    if (z > 0 && z < 1) line([[L, chartY(+val("oom", "before"), z)], [R, chartY(+val("oom", "before"), z)]], blend(C.line, C.bg, z), 4, [18, 14]);
+    line([[L, ly], [R, ly]], C.ink, 5, [18, 14]);
+    text(`MEMORY_LIMIT ${limit}MB`, L, ly - 20, {s: 34, w: 700, a: seg(t, .3, .8)});
+    text("시간", R, BASE + 42, {s: 28, c: C.mute, al: "right", a: seg(t, .5, 1)});
+    text("RSS (monitor.sh 관제값)", L, BASE + 42, {s: 28, c: C.mute, a: seg(t, .5, 1)});
+    if (eb && t < 9.6) {
+      const hit = t >= 7; dot(...eb, hit ? 16 + 90 * out(seg(t, 7, 7.5)) * (1 - seg(t, 7, 7.5)) : 14, C.before);
+      if (!hit) text(`${pb.at(-1)[1].toFixed(1)}MB`, eb[0] - 26, eb[1] - 22, {s: 64, w: 800, al: "right"});
+    }
+    if (t >= 7.2 && t < 9.7) {
+      const o = 1 - seg(t, 9.3, 9.6);
+      group(o, () => { box(660, 706, 840, 190, 18, C.white, C.ink, 4); wrap(b.app.at(-1)[1], 770, {s: 28, m: 1}).forEach((s, i) => text(s, 696, 762 + i * 40, {s: 28, m: 1})); text(`exit_code ${b.code} = 128 + ${b.code - 128} (${SIG[b.code]})`, 696, 862, {s: 28, m: 1, w: 700, c: C.before}); });
+    }
+    if (ea && t > 11) { dot(...ea, 14, C.after); if (t < 14.9) text(`${pa.at(-1)[1].toFixed(1)}MB`, ea[0] - 26, ea[1] - 22, {s: 64, w: 800, al: "right"}); }
+    if (z >= 1) { text(secs(b.alive), chartX(end(b), 1) - 20, chartY(b.lastRss ?? 0, 1) - 24, {s: 40, w: 700, c: C.before, al: "right"}); }
+    if (t > 14.9) {
+      rise(`${secs(b.alive)} → ${secs(a.alive)}`, L, 512, {s: 96, w: 800}, seg(t, 15, 15.6));
+      rise(`증가 속도는 초당 ${slope("oom-before").toFixed(1)}MB → ${slope("oom-after").toFixed(1)}MB`, L + 4, 572, {s: 36, w: 500, c: C.mute}, seg(t, 15.3, 15.9));
+    }
+  });
+}
+
+/* 케이스 B */
+const CORES = 10, CX = i => L + i * 88;
+function cpu(t) {
+  const b = run("cpu-before"), a = run("cpu-after"), end = b.app.at(-1)[0];
+  const B = 930, T = 330, hh = v => (B - T) * v / 100, k = i => out(seg(t, .2 + i * .05, .9 + i * .05)), q = io(seg(t, 12.3, 13));
+  const sb = seg(t, 2, 5.6) * end, z = io(seg(t, 8, 8.9)), sa = seg(t, 9, 11) * a.alive;
+  const at = (r, s) => { let v = r.mon.find(m => m[2] != null)[2]; for (const m of r.mon) if (m[0] <= s && m[2] != null) v = m[2]; return v; };
+  heads(t, [[.1, "4단계. CPU Spike: 한 프로세스가 치솟는다"], [5.7, "보호 정책이 종료 신호를 보냈다", C.before], [8, "한도를 올리고 다시 잰다"], [11, a.stopped ? "종료는 막았지만 부하는 그대로다" : "종료 시점만 달라졌다", C.after], [12.3, ""]]);
+  command(t, [[.6, cmdOf("cpu-before")], [8.1, cmdOf("cpu-after")], [12.3, ""]]);
+  for (let i = 0; i < CORES; i++) {
+    const h = (B - T) * k(i) * (1 - q); box(CX(i), B - h, 70, h, 8, i ? C.pale : C.white, i ? null : C.ink, 4);
+  }
+  const up = t < 5.7 ? at(b, sb) * io(seg(t, 2, 2.9)) : t < 8.9 ? at(b, end) * (1 - io(seg(t, 5.8, 6.5))) : at(a, sa) * io(seg(t, 8.9, 9.5));
+  const col = t < 8 ? C.before : C.after; if (up > .5) box(CX(0), B - hh(up) * (1 - q), 70, hh(up) * (1 - q), 8, col);
+  const lim = mix(+val("cpu", "before"), +val("cpu", "after"), z), ly = B - hh(lim);
+  group(1 - q, () => {
+    line([[L - 24, ly], [CX(9) + 90, ly]], C.ink, 5, [18, 14]);
+    text(`CPU_MAX_OCCUPY ${Math.round(lim)}%`, CX(9) + 70, ly - 18, {s: 32, w: 700, al: "right", a: seg(t, .8, 1.3)});
+    text("막대 하나 = 코어 1개 분량, 이 컨테이너는 10코어", L, B + 42, {s: 28, c: C.mute, a: seg(t, .8, 1.3)});
+    const X = 1120;
+    if (t > 2 && t < 8) group(1 - seg(t, 7.7, 8), () => {
+      text(`${Math.round(up)}%`, X, 460, {s: 150, w: 800, c: C.before});
+      if (D.idle != null) text(`top 전체 줄은 유휴 ${D.idle}%`, X, 520, {s: 32, c: C.mute, a: seg(t, 2.8, 3.3)});
+      let y = 610; b.app.slice(1).filter(l => l[0] <= sb + .01).forEach(([, s]) => { const last = s === b.app.at(-1)[1]; wrap(s.replace(/^\[\w+\] /, ""), 660, {s: 26, m: 1}).forEach(r => { text(r, X, y, {s: 26, m: 1, w: last ? 700 : 400, c: last ? C.ink : C.mute}); y += 38; }); y += 10; });
+      if (t > 6.2) rise(`exit_code ${b.code} (${SIG[b.code]})`, X, 910, {s: 34, m: 1, w: 700, c: C.before}, seg(t, 6.2, 6.7));
+    });
+    if (t > 9) {
+      text(`${secs(b.alive)} → ${secs(Math.round(sa))}`, X, 470, {s: 96, w: 800});
+      const note = a.stopped ? [`${secs(a.alive)}는 앱이 죽은 시각이 아니라`, "운영자가 직접 멈춘 시각이다"] : ["한도를 올린 뒤에도", "앱이 스스로 종료했다"];
+      note.forEach((s, i) => rise(s, X, 560 + i * 50, {s: 36, w: 500, c: C.mute}, seg(t, 11 + i * .12, 11.5 + i * .12)));
+    }
+  });
+}
+
+/* 케이스 C */
+const T1 = [560, 610], T2 = [1360, 610], LA = [960, 400], LB = [960, 820];
+const holds = Object.fromEntries(D.locks.filter(l => l[1] === "holding").map(l => [l[0], l[2]])), waits = Object.fromEntries(D.locks.filter(l => l[1] !== "holding").map(l => [l[0], l[2]]));
+const TH = Object.keys(holds), LK = [holds[TH[0]], holds[TH[1]]];
+function link(a, b, k, c, w = 10, dash, arrow) {
+  if (k <= 0) return; const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy), u = [dx / n, dy / n], s = [a[0] + u[0] * 98, a[1] + u[1] * 98], len = (n - 204) * k, e = [s[0] + u[0] * len, s[1] + u[1] * len];
+  line([s, e], c, w, dash);
+  if (arrow) { g.save(); g.translate(...e); g.rotate(Math.atan2(dy, dx)); g.fillStyle = c; g.beginPath(); g.moveTo(16, 0); g.lineTo(-20, -20); g.lineTo(-20, 20); g.fill(); g.restore(); }
+}
+function ring(t) {
+  const after = t > 15.4, c1 = after ? C.after : C.before, gone = io(seg(t, 15.2, 15.8));
+  const r = seg(t, 2, 5) * 3, f = r % 1, busy = t > 2 && t < 5;
+  const p1 = busy && f < .5 ? Math.sin(f * 2 * Math.PI) : 0, p2 = busy && f >= .5 ? Math.sin((f - .5) * 2 * Math.PI) : 0;
+  const k = out(seg(t, .3, .9));
+  link(T1, LA, p1, C.ink); link(T1, LB, p1, C.ink); link(T2, LB, p2, C.ink); link(T2, LA, p2, C.ink);
+  if (!after) {
+    link(T1, LA, io(seg(t, 5.1, 5.6)) * (1 - gone), C.ink, 12); link(T2, LB, io(seg(t, 5.6, 6.1)) * (1 - gone), C.ink, 12);
+    link(T1, LB, io(seg(t, 6.6, 7.2)) * (1 - gone), C.before, 9, [20, 13], 1); link(T2, LA, io(seg(t, 7.3, 7.9)) * (1 - gone), C.before, 9, [20, 13], 1);
+  } else {
+    link(T1, LA, io(seg(t, 16, 16.5)), C.after, 12); link(T1, LB, io(seg(t, 16.7, 17.2)), C.after, 12);
+  }
+  [LA, LB].forEach((p, i) => { box(p[0] - 86 * k, p[1] - 58 * k, 172 * k, 116 * k, 20, C.white, C.ink, 6); text(LK[i], p[0], p[1] + 13, {s: 38, w: 700, m: 1, al: "center", a: k}); });
+  [T1, T2].forEach((p, i) => { const s = i ? 1 - gone : 1; dot(p[0], p[1], 92 * k * s, i || !after ? C.ink : c1); text(TH[i], p[0], p[1] + 11, {s: 32, w: 600, m: 1, c: C.white, al: "center", a: k * s}); });
+  if (busy || (t >= 5 && t < 6.5)) text(`round ${Math.min(3, Math.floor(r) + 1)} 완료`, 960, 624, {s: 38, w: 600, c: C.mute, al: "center", a: seg(t, 2, 2.3) * (1 - seg(t, 5.2, 5.5))});
+  if (!after && t > 5.4) { const o = 1 - gone; text("보유", 690, 470, {s: 32, w: 700, al: "center", a: seg(t, 5.4, 5.7) * o}); text("보유", 1230, 780, {s: 32, w: 700, al: "center", a: seg(t, 5.9, 6.2) * o}); text("대기", 690, 780, {s: 32, w: 700, c: C.before, al: "center", a: seg(t, 7, 7.2) * o}); text("대기", 1230, 470, {s: 32, w: 700, c: C.before, al: "center", a: seg(t, 7.7, 7.9) * o}); }
+}
+function dead(t) {
+  const b = run("deadlock-before"), a = run("deadlock-after"), z = io(seg(t, 9.6, 10.6)), q = seg(t, 20.4, 21), S = D.samples;
+  heads(t, [[.1, "5단계. Deadlock: 두 스레드가 락을 나눠 쓴다"], [5.2, "각자 하나를 쥐고, 상대의 것을 기다린다"], [8.4, "살아 있지만, 아무 일도 하지 않는다", C.before], [15.2, "스레드를 하나로 줄여 다시 실행한다"], [18, "기다릴 상대가 없으니 끝까지 간다", C.after], [20.4, ""]]);
+  command(t, [[.6, cmdOf("deadlock-before")], [9.8, "$ scripts/collect-deadlock-evidence.sh agent-leak-app"], [15.4, cmdOf("deadlock-after")], [20.4, ""]]);
+  group(1 - q, () => ring(t), mix(0, -240, z), mix(0, 120, z), mix(1, .78, z));
+  const X = 1060, o = seg(t, 10.4, 10.8) * (1 - seg(t, 15, 15.3)), cols = [0, 190, 400, 580];
+  group(o, () => {
+    ["시각", "RSS", "문맥 전환", "CPU 사용"].forEach((s, i) => text(s, X + cols[i], 390, {s: 28, c: C.mute}));
+    S.slice(0, 3).forEach((s, i) => { const k = out(seg(t, 10.8 + i * .9, 11.2 + i * .9)), y = 460 + i * 74, spent = s.threads.map(x => x[4]), c = spent.includes("-") ? "기준" : `${Math.max(...spent.map(Number)).toFixed(2)}초`;
+      [s.time, s.rss.replace(" kB", "KB"), s.ctxt, c].forEach((v, j) => text(v, X + cols[j], y, {s: 38, w: 600, a: k})); });
+    const same = S.every(s => s.rss === S[0].rss && s.ctxt === S[0].ctxt), th = S.at(-1).threads;
+    rise(same ? "세 번 재도 같은 값. 진행이 없다." : "세 샘플의 변화가 거의 없다.", X, 740, {s: 42, w: 700}, seg(t, 13, 13.5));
+    rise(`상태 ${th[0][1]}, 커널 대기 지점 ${th[0][2]}`, X, 806, {s: 32, w: 500, c: C.mute}, seg(t, 13.4, 13.9));
+    rise("CPU를 쓰는 무한 루프가 아니라 락 대기다.", X, 854, {s: 32, w: 500, c: C.mute}, seg(t, 13.6, 14.1));
+  });
+  if (t > 18) group(1 - q, () => {
+    rise(`${secs(b.alive)}, 끝나지 않음`, X, 500, {s: 72, w: 800, c: C.before}, seg(t, 18, 18.6));
+    rise(`${secs(a.alive)} 만에 완료`, X, 610, {s: 72, w: 800, c: C.after}, seg(t, 18.3, 18.9));
+    rise(`exit_code ${a.code}`, X, 680, {s: 34, m: 1, c: C.mute}, seg(t, 18.6, 19.1));
+    rise("Before는 운영자가 직접 종료했다.", X, 740, {s: 32, c: C.mute}, seg(t, 18.8, 19.3));
+  });
+}
+
+/* 결과: 생명선 길이 비교 */
+function result(t) {
+  const q = seg(t, 8.5, 9), far = Math.max(...["oom", "cpu", "deadlock"].flatMap(c => [run(c + "-before").alive, run(c + "-after").alive])), X = 640, sx = s => X + 700 * s / far;
+  heads(t, [[.1, "값 하나를 바꾸자 이렇게 달라졌다"], [8.5, ""]]);
+  const halt = run("deadlock-before").app.at(-1)[0];
+  const how = r => r.stopped ? "운영자가 종료" : r.code ? `${SIG[r.code] ?? "exit " + r.code}${r.code === 143 ? "으로" : "로"} 종료` : "정상 완료";
+  group(1 - q, () => ["oom", "cpu", "deadlock"].forEach((c, i) => {
+    const y = 330 + i * 220, t0 = .6 + i * 1.3, k = seg(t, t0, t0 + .5);
+    text(["OOM", "CPU Spike", "Deadlock"][i], L, y + 14, {s: 54, w: 800, a: k}); text(VAR[c], L, y + 58, {s: 27, m: 1, c: C.mute, a: k});
+    [["before", C.before], ["after", C.after]].forEach(([p, col], j) => {
+      const r = run(`${c}-${p}`), yy = y + j * 72, e = sx(r.alive), kk = io(seg(t, t0 + .2 + j * .35, t0 + 1.1 + j * .35)); if (kk <= 0) return;
+      const x = mix(X, e, kk);
+      if (c === "deadlock" && !j) { line([[X, yy], [Math.min(x, sx(halt)), yy]], col, 14); if (x > sx(halt) + 10) line([[sx(halt) + 10, yy], [x, yy]], col, 5, [10, 10]); } else line([[X, yy], [x, yy]], col, 14);
+      dot(x, yy, 13, r.stopped ? C.bg : col, col, 5);
+      text(val(c, p), X - 34, yy + 11, {s: 30, m: 1, w: 600, al: "right", a: kk});
+      text(`${secs(r.alive)}, ${c === "deadlock" && !j ? "로그 정지 후 " : ""}${how(r)}`, e + 34, yy + 12, {s: 32, w: 600, a: seg(kk, .8, 1)});
+    });
+  }));
+  const k = seg(t, 5.6, 6.1); group(1 - q, () => {
+    dot(L + 12, 958, 11 * k, C.before); text("Before", L + 34, 969, {s: 28, c: C.mute, a: k}); dot(L + 166, 958, 11 * k, C.after); text("After", L + 188, 969, {s: 28, c: C.mute, a: k});
+    rise("설정 변경은 완화책이다. 근본 원인은 코드에 남아 있다.", X, 970, {s: 36, w: 600}, k); });
+}
+
+/* 6~8단계 */
+function report(t) {
+  const q = seg(t, 8.5, 9);
+  heads(t, [[.1, "6~8단계. 증거를 리포트 3건으로 옮긴다"], [8.5, ""]]);
+  group(1 - q, () => {
+    const F = ["app.log", "monitor.log", "summary.txt", "ps · top 출력"], S = [["Description", "무엇이 언제 일어났나"], ["Evidence & Logs", "관제 수치와 로그 원문"], ["Root Cause Analysis", "OS 동작 원리로 설명"], ["Workaround & Verification", "Before와 After 비교"]];
+    const px = 720, pk = out(seg(t, .5, 1.2));
+    box(px, 280 + (1 - pk) * 60, 1060, 640, 24, `rgba(255,255,255,${pk})`, `rgba(11,16,32,${pk})`, 5);
+    S.forEach(([h, s], i) => { const y = 380 + i * 108, k = seg(t, 1 + i * .3, 1.6 + i * .3); rise(`${i + 1}. ${h}`, px + 60, y, {s: 46, w: 700}, k); rise(s, px + 60, y + 42, {s: 28, c: C.mute}, k); });
+    F.forEach((f, i) => { const k = out(seg(t, .6 + i * .15, 1.1 + i * .15)), fly = io(seg(t, 2.8 + i * .4, 3.7 + i * .4)), w = 400, x = mix(L, px + 960, fly), y = mix(340 + i * 130, 466, fly), s = mix(1, .08, fly);
+      if (fly < 1) group(k, () => { box(0, 0, w, 88, 14, C.ink); text(f, 32, 56, {s: 34, m: 1, w: 600, c: C.white}); }, x, y, s); });
+    const n = [0, 1, 2, 3].filter(i => t > 3.7 + i * .4).length; if (n) text(`증거 ${n}종`, R - 60, 488, {s: 36, w: 700, c: C.after, al: "right"});
+    ["OOM", "CPU Spike", "Deadlock"].forEach((s, i) => { const k = out(seg(t, 5.4 + i * .3, 5.9 + i * .3)), x = px + 60 + i * 325; box(x, 818 + (1 - k) * 20, 300, 68, 34, null, k > .02 ? C.after : null, 4 * k); text(`[Bug] ${s}`, x + 150, 863 + (1 - k) * 20, {s: 30, w: 700, c: C.after, al: "center", a: k}); });
+    rise("GitHub Issue로", L, 830, {s: 40, w: 700}, seg(t, 5.2, 5.7)); rise("등록해 제출", L, 882, {s: 40, w: 700}, seg(t, 5.3, 5.8));
+  });
+}
+
+const anyMock = Object.values(D.mock).some(Boolean);
+function ending(t) {
+  lifeline(t, 880, io(seg(t, 0, 1)), 0, W * out(seg(t, 0, 1.4)), C.after);
+  rise("증거 없이", L, 300, {s: 128, w: 800}, seg(t, .3, 1)); rise("쓰지 않는다", L, 450, {s: 128, w: 800}, seg(t, .5, 1.2));
+  if (anyMock) { rise("이 영상의 수치는 모의 프로세스로 돌린 리허설 기록이다.", L, 545, {s: 38, c: C.mute}, seg(t, 1.6, 2.2)); rise("다음 할 일: agent-leak-app 을 실행해 실제 증거로 바꾸기", L, 602, {s: 38, w: 700}, seg(t, 2, 2.6)); }
+  else rise("모든 수치는 agent-leak-app 실행 기록에서 읽었다.", L, 545, {s: 38, c: C.mute}, seg(t, 1.6, 2.2));
+}
+
+/* ---------- 시간표 ---------- */
+const PLAN = [[title, 6], [map, 7], [prep, 9], [design, 10], [oom, 18], [cpu, 13], [dead, 21], [result, 9], [report, 9], [ending, 7]];
+const START = PLAN.map((_, i) => PLAN.slice(0, i).reduce((s, p) => s + p[1], 0));
+window.DURATION = PLAN.reduce((s, p) => s + p[1], 0);
+const CASE_OF = {4: "oom", 5: "cpu", 6: "deadlock"};
+function footer(i, t) {
+  if (i < 2 || i > 8) return;
+  const mock = CASE_OF[i] ? D.mock[CASE_OF[i]] : anyMock;
+  if (i !== 3 && i !== 8) text(mock ? "모의 프로세스 기록, 리포트 증거 아님" : "agent-leak-app 실행 기록", R, 1036, {s: 27, w: 600, c: C.mute, al: "right"});
+  const now = [0, 0, 1, 2, 3, 4, 5, 0, 8][i];
+  STEPS.forEach((_, j) => { const n = j + 1, on = i === 7 ? n > 2 && n < 6 : i === 8 ? n > 5 : n === now, done = i === 7 ? n < 3 : i === 8 ? n < 6 : n < now; dot(L + 10 + j * 38, 1027, on ? 11 : 7, on ? C.ink : done ? C.mute : C.line); });
+}
+function draw(at) {
+  let i = PLAN.length - 1; while (i && at < START[i]) i--;
+  const t = at - START[i], frozen = i === 6 ? seg(t, 7.95, 8.1) * (1 - seg(t, 15.1, 15.7)) : 0;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = blend(C.bg, C.stop, frozen); g.fillRect(0, 0, W, H);
+  PLAN[i][0](t); footer(i, t);
+}
+window.CUES = (() => {
+  const c = [], s = START, add = (i, t, ...r) => c.push([s[i] + t, ...r]);
+  const keys = (i, t, n = 22) => { for (let j = 0; j < n; j += 2) add(i, t + j / 30, "key"); };
+  for (let t = .6; t < 5; t += 1.45) add(0, t, "beat");
+  STEPS.forEach((_, i) => add(1, 1 + i * .28, "tick")); add(1, 5.9, "soft");
+  keys(2, .7); D.preflight.flatMap(p => p[1]).forEach((_, i) => add(2, 1.75 + i * .16, "tick")); add(2, 5, "good"); add(2, 5.15, "good2");
+  keys(3, .6); [3.75, 4.65, 5.65, 6.55, 7.55, 8.45].forEach(t => add(3, t, "lock"));
+  keys(4, .6); c.push([s[4] + 2.2, "ramp", s[4] + 7, 110, 330]); add(4, 7, "hit"); keys(4, 9.7); c.push([s[4] + 11, "ramp", s[4] + 14.8, 110, 440]); add(4, 14.8, "hit");
+  keys(5, .6); c.push([s[5] + 2, "ramp", s[5] + 5.6, 220, 440]); add(5, 5.7, "hit"); keys(5, 8.1); add(5, 8.9, "soft"); add(5, 11, "good");
+  keys(6, .6); for (let j = 0; j < 6; j++) add(6, 2.25 + j * .5, "tick"); [5.5, 6, 7.2, 7.9].forEach(t => add(6, t, "lock"));
+  keys(6, 15.4); add(6, 16.5, "lock"); add(6, 17.2, "lock"); add(6, 18, "good"); add(6, 18.15, "good2");
+  [0, 1, 2].forEach(i => { add(7, 1.7 + i * 1.3, "tick"); add(7, 2.05 + i * 1.3, "lock"); }); add(7, 5.6, "soft");
+  [0, 1, 2, 3].forEach(i => add(8, 3.7 + i * .4, "tick")); [0, 1, 2].forEach(i => add(8, 5.5 + i * .3, "lock"));
+  for (let t = .6; t < 5; t += 1.45) add(9, t, "beat");
+  return c;
+})();
+window.frame = (t, kind) => { draw(t); return document.getElementById("c").toDataURL(kind, .94); };
+window.ready = Promise.all([500, 600, 700, 800].map(w => document.fonts.load(`${w} 40px Pretendard`, "가A"))).then(() => draw(0));
+/* 브라우저로 직접 열면 소리 없이 반복 재생 */
+if (!navigator.webdriver) { const t0 = performance.now(); (function loop() { draw((performance.now() - t0) / 1000 % window.DURATION); requestAnimationFrame(loop); })(); }
+</script>
+</html>
