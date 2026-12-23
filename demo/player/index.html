@@ -140,7 +140,7 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;displ
 <footer>
  <div id="time" role="group" aria-label="장 선택"></div>
  <div id="ctl">
-  <button id="play">재생</button><button id="prev">이전 단계</button><button id="next">다음 단계</button><button id="nextc">다음 장</button>
+  <button id="play">재생</button><button id="prev">이전 단계</button><button id="next">다음 단계</button><button id="prevc" class="xs">이전 장</button><button id="nextc">다음 장</button>
   <button id="step" aria-pressed="false" title="단계가 끝날 때마다 멈춥니다">단계마다 멈춤</button>
   <button id="speed" aria-label="재생 속도">속도 1배</button><button id="fs" class="xs">전체 화면</button><span id="count"></span>
  </div>
@@ -233,14 +233,14 @@ function show(n,animate=true){
   i=Math.max(0,Math.min(frames.length-1,n));const f=frames[i],{c,m,st}=f;
   $('main').className=f.intro?'':st.tone;
   $('#log').innerHTML=c.cmds.slice(0,f.mi).slice(-3).map(o=>`<div>$ ${esc(o.line)}</div>`).join('');
-  $('#term').textContent=m.term;$('#cmd .line').innerHTML=`<span class="p">$ </span>${f.intro?'':esc(m.line)}`;
+  $('#term').textContent=f.intro?'이 장에서 실행할 명령':m.term;$('#cmd .line').innerHTML=f.intro?'':`<span class="p">$ </span>${esc(m.line)}`;
   const list=frames.slice(c.at+1,c.at+c.n);
   $('#flow').innerHTML=list.map((g,j)=>{const k=c.at+1+j;return`<li class="${k<i?'done':k===i?'now':''}"${k===i?' aria-current="step"':''}>${esc(g.st.op)}</li>`}).join('')+(st.item?`<li id="item" style="background:none">${esc(st.item)}</li>`:'');
   $('#text').textContent=st.cap;$('#why').textContent=st.why;
   const stage=$('#stage');stage.className=st.scene;stage.innerHTML=SCENES[st.scene](st.s);
   const at=st.at.map(a=>a[0]),panes=all('#stage .pane');if(panes.some(e=>at.includes(e.dataset.at)))panes.forEach(e=>e.classList.toggle('dim',!at.includes(e.dataset.at)));
   if(st.scene==='compare')reveal(1e9);
-  if(f.intro){halt();anim=null;$('#out').textContent='';if(st.scene==='live')values(st.s,0)}else run(f,animate);
+  if(f.intro){halt();anim=null;$('#out').textContent=c.cmds.map(o=>(o.line.startsWith('#')?'':'$ ')+o.line).join('\n\n');$('#out').scrollTop=0;if(st.scene==='live')values(st.s,0)}else run(f,animate);
   hover();spots(f,animate);
   if(f.first&&animate&&!calm.matches)$('#cmd .line').animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:450,easing:'steps(18)'});
   const it=$('#intro');it.children[0].textContent=c.title;it.children[1].textContent=c.desc;it.classList.toggle('show',!!f.intro);
@@ -266,12 +266,14 @@ $('#origin').textContent=mocks===3?'도구 시연용 모의 프로세스 기록�
 $('#time').innerHTML=DATA.chapters.map((c,j)=>`<button data-j="${j}" style="flex-grow:${Math.sqrt(c.n)}" aria-label="${esc(c.label)}: ${esc(c.title)}"><i><u></u></i>${esc(c.label)}</button>`).join('');
 $('#time').onclick=e=>{const b=e.target.closest('button');if(b)show(DATA.chapters[b.dataset.j].at)};
 $('#play').onclick=()=>play(!playing);$('#prev').onclick=()=>manual(i-1);$('#next').onclick=()=>manual(i+1);
+/* 장 중간이면 그 장의 처음으로, 이미 처음이면 앞 장으로 간다 */
+$('#prevc').onclick=()=>{const f=frames[i];show(f.intro?DATA.chapters[f.ci-1]?.at??0:f.c.at)};
 $('#nextc').onclick=()=>show(DATA.chapters[frames[i].ci+1]?.at??frames.length-1);
 $('#step').onclick=e=>{stepMode=!stepMode;e.currentTarget.setAttribute('aria-pressed',stepMode)};
 $('#speed').onclick=e=>{pace=(pace+1)%SPEEDS.length;e.currentTarget.textContent=`속도 ${SPEEDS[pace]}배`;plan()};
 $('#fs').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('#fs').textContent='전체 화면 불가'})};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,b=e.target.closest?.('button');
-  if(k===' '&&!b){e.preventDefault();play(!playing)}else if(k==='Enter'&&!b)$('#nextc').click();
+  if(k===' '&&!b){e.preventDefault();play(!playing)}else if(k==='Enter'&&!b)$(e.shiftKey?'#prevc':'#nextc').click();
   else if(k==='ArrowRight'){e.preventDefault();manual(i+1)}else if(k==='ArrowLeft'){e.preventDefault();manual(i-1)}});
 addEventListener('resize',()=>spots(frames[i],false));document.fonts?.ready.then(()=>spots(frames[i],false));
 const route=()=>DATA.chapters.find(c=>c.id===location.hash.slice(1))?.at||0;
