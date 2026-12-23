@@ -1,0 +1,14 @@
+[2026-12-23 07:28:26.811] [MOCK] [INFO] [Main] start multi_thread=True lock_ordered=True pid=215
+[2026-12-23 07:28:26.811] [MOCK] [INFO] [worker-1] round 1 done with lock-A+lock-B
+[2026-12-23 07:28:26.811] [MOCK] [INFO] [worker-2] round 1 done with lock-A+lock-B
+[2026-12-23 07:28:27.012] [MOCK] [INFO] [worker-1] round 2 done with lock-A+lock-B
+[2026-12-23 07:28:27.012] [MOCK] [INFO] [worker-2] round 2 done with lock-A+lock-B
+[2026-12-23 07:28:27.212] [MOCK] [INFO] [worker-2] round 3 done with lock-A+lock-B
+[2026-12-23 07:28:27.212] [MOCK] [INFO] [worker-1] round 3 done with lock-A+lock-B
+[2026-12-23 07:28:27.412] [MOCK] [INFO] [worker-2] holding lock-A
+[2026-12-23 07:28:27.412] [MOCK] [WARN] [worker-2] waiting for lock-B (held by peer?)
+[2026-12-23 07:28:27.412] [MOCK] [INFO] [worker-2] acquired lock-B, finished
+[2026-12-23 07:28:27.412] [MOCK] [INFO] [worker-1] holding lock-A
+[2026-12-23 07:28:27.412] [MOCK] [WARN] [worker-1] waiting for lock-B (held by peer?)
+[2026-12-23 07:28:27.412] [MOCK] [INFO] [worker-1] acquired lock-B, finished
+[2026-12-23 07:28:27.412] [MOCK] [INFO] [Main] all workers finished, exiting normally

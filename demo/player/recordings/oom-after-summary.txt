@@ -1,0 +1,27 @@
+scenario:  demo-oom-after
+host:      b4-2-lab / Linux 7.0.14-linuxkit aarch64 / cores=10
+user:      ubuntu (uid 1000)
+binary:    /work/scripts/rehearsal/mock-agent-leak-app
+env:       MEMORY_LIMIT=256 CPU_MAX_OCCUPY=100 MULTI_THREAD_ENABLE=false
+start:     2026-12-23 07:28:26
+pid:       220
+end:       2026-12-23 07:29:32
+exit_code: 137  (128+N 이면 시그널 N 으로 종료: 137=SIGKILL(9), 143=SIGTERM(15))
+stopped_by_user: 0  (1 이면 운영자가 끝낸 것이므로 exit_code 는 앱 자체 종료가 아님)
+alive:     63s (1m 3s)
+last_app_log_lines:
+    [2026-12-23 07:29:15.446] [MOCK] [INFO] [Leak] retained=192 chunks rss=202.3MB
+    [2026-12-23 07:29:16.466] [MOCK] [INFO] [Leak] retained=196 chunks rss=206.3MB
+    [2026-12-23 07:29:17.487] [MOCK] [INFO] [Leak] retained=200 chunks rss=210.3MB
+    [2026-12-23 07:29:18.500] [MOCK] [INFO] [Leak] retained=204 chunks rss=214.3MB
+    [2026-12-23 07:29:19.526] [MOCK] [INFO] [Leak] retained=208 chunks rss=218.3MB
+    [2026-12-23 07:29:20.547] [MOCK] [INFO] [Leak] retained=212 chunks rss=222.4MB
+    [2026-12-23 07:29:21.566] [MOCK] [INFO] [Leak] retained=216 chunks rss=226.4MB
+    [2026-12-23 07:29:22.592] [MOCK] [INFO] [Leak] retained=220 chunks rss=230.4MB
+    [2026-12-23 07:29:23.614] [MOCK] [INFO] [Leak] retained=224 chunks rss=234.4MB
+    [2026-12-23 07:29:24.636] [MOCK] [INFO] [Leak] retained=228 chunks rss=238.4MB
+    [2026-12-23 07:29:25.652] [MOCK] [INFO] [Leak] retained=232 chunks rss=242.4MB
+    [2026-12-23 07:29:26.673] [MOCK] [INFO] [Leak] retained=236 chunks rss=246.4MB
+    [2026-12-23 07:29:27.691] [MOCK] [INFO] [Leak] retained=240 chunks rss=250.5MB
+    [2026-12-23 07:29:28.716] [MOCK] [INFO] [Leak] retained=244 chunks rss=254.5MB
+    [2026-12-23 07:29:29.230] [MOCK] [CRITICAL] [Guard] rss 256.5MB >= limit 256MB, killing self (SIGKILL)

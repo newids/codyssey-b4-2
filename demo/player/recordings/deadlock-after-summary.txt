@@ -1,0 +1,20 @@
+scenario:  demo-deadlock-after
+host:      b4-2-lab / Linux 7.0.14-linuxkit aarch64 / cores=10
+user:      ubuntu (uid 1000)
+binary:    /work/scripts/rehearsal/mock-agent-leak-app
+env:       MEMORY_LIMIT=512 CPU_MAX_OCCUPY=100 MULTI_THREAD_ENABLE=false
+start:     2026-12-23 07:28:26
+pid:       221
+end:       2026-12-23 07:28:28
+exit_code: 0  (128+N 이면 시그널 N 으로 종료: 137=SIGKILL(9), 143=SIGTERM(15))
+stopped_by_user: 0  (1 이면 운영자가 끝낸 것이므로 exit_code 는 앱 자체 종료가 아님)
+alive:     1s (0m 1s)
+last_app_log_lines:
+    [2026-12-23 07:28:26.810] [MOCK] [INFO] [Main] start multi_thread=False lock_ordered=False pid=221
+    [2026-12-23 07:28:26.810] [MOCK] [INFO] [worker-1] round 1 done with lock-A+lock-B
+    [2026-12-23 07:28:27.010] [MOCK] [INFO] [worker-1] round 2 done with lock-A+lock-B
+    [2026-12-23 07:28:27.211] [MOCK] [INFO] [worker-1] round 3 done with lock-A+lock-B
+    [2026-12-23 07:28:27.411] [MOCK] [INFO] [worker-1] holding lock-A
+    [2026-12-23 07:28:27.411] [MOCK] [WARN] [worker-1] waiting for lock-B (held by peer?)
+    [2026-12-23 07:28:27.411] [MOCK] [INFO] [worker-1] acquired lock-B, finished
+    [2026-12-23 07:28:27.411] [MOCK] [INFO] [Main] single worker finished, exiting normally

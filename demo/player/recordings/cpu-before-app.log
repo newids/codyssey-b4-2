@@ -1,0 +1,5 @@
+[2026-12-23 07:28:26.810] [MOCK] [INFO] [Cpu] start busy loop limit=20% pid=216
+[2026-12-23 07:28:27.810] [MOCK] [INFO] [Cpu] usage=100.0% over_limit_streak=1/3
+[2026-12-23 07:28:28.811] [MOCK] [INFO] [Cpu] usage=100.0% over_limit_streak=2/3
+[2026-12-23 07:28:29.811] [MOCK] [INFO] [Cpu] usage=100.0% over_limit_streak=3/3
+[2026-12-23 07:28:29.811] [MOCK] [CRITICAL] [Watch] usage above 20% for 3s, sending SIGTERM to self

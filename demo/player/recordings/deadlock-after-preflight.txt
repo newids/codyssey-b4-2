@@ -1,0 +1,29 @@
+== 1. 실행 계정
+  [OK]   일반 사용자 ubuntu (uid 1000)
+== 2. 환경변수 존재
+  [OK]   AGENT_HOME=/tmp/tmp.HUGq79jhvo/agent-home
+  [OK]   AGENT_PORT=15034
+  [OK]   AGENT_UPLOAD_DIR=/tmp/tmp.HUGq79jhvo/agent-home/upload_files
+  [OK]   AGENT_KEY_PATH=/tmp/tmp.HUGq79jhvo/agent-home/api_keys
+  [OK]   AGENT_LOG_DIR=/tmp/tmp.HUGq79jhvo/agent-home/logs
+  [OK]   MEMORY_LIMIT=512
+  [OK]   CPU_MAX_OCCUPY=100
+  [OK]   MULTI_THREAD_ENABLE=false
+== 3. 값 검증
+  [OK]   AGENT_PORT 는 15034
+  [OK]   MEMORY_LIMIT 50~512 범위
+  [OK]   CPU_MAX_OCCUPY 10~100 범위
+  [OK]   MULTI_THREAD_ENABLE 허용 값
+== 4. 경로
+  [OK]   AGENT_HOME 디렉터리 존재
+  [OK]   AGENT_UPLOAD_DIR 디렉터리 존재
+  [OK]   AGENT_KEY_PATH 경로 존재
+  [OK]   AGENT_LOG_DIR 존재 + 쓰기 가능
+  [OK]   secret.key 내용 일치 (개행 없음)
+== 5. 바이너리
+  [OK]   실행 가능: /work/scripts/rehearsal/mock-agent-leak-app
+  [WARN] 아키텍처 확인 필요: 호스트=aarch64, 파일='Python script, Unicode text, UTF-8 text executable'
+== 6. 네트워크 (0.0.0.0:15034 바인딩 가능?)
+  [OK]   15034 포트 비어 있음
+
+PREFLIGHT PASS - 실행해도 된다.

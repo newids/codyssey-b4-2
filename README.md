@@ -20,6 +20,7 @@ Codyssey 미션 B4-2 (Linux와 OS) 제출물. 제공 바이너리 `agent-leak-ap
 |---|---|
 | [docs/평가-답변서.md](docs/평가-답변서.md) | `B4-2 평가항목.md` 항목 1~4 에 대한 간단 명료한 답변 |
 | [docs/guide/03-시연-시나리오.md](docs/guide/03-시연-시나리오.md) | 평가 면담 15분 시연 순서 (명령어 + 말할 것) |
+| [demo/player/index.html](demo/player/index.html) | 시연 재생기. 브라우저로 열면 시연 과정이 단계별로 재생된다 ([웹에서 바로 보기](https://newids.github.io/codyssey-b4-2/), [사용법](demo/player/README.md)) |
 | [docs/guide/01-평가-대비-체크리스트.md](docs/guide/01-평가-대비-체크리스트.md) | 요구사항 ↔ 증거 파일 대응표 |
 | [docs/qa/문제와-답변.md](docs/qa/문제와-답변.md) | 개념 Q&A 45문항 |
 | [scripts/rehearsal/](scripts/rehearsal/) | 도구 리허설용 모의 프로세스 (누수·CPU 폭주·락 순환 대기). 증거로 쓰지 않음 |
@@ -67,6 +68,8 @@ docs/
   평가-답변서.md              평가항목별 답변
 scripts/                     env 템플릿, 사전 점검, 관제, 시나리오 실행, 데드락 증거 수집, 스케줄링 분석
   rehearsal/                 모의 프로세스 + 리허설 실행기 (시연 연습·스크립트 검증용)
+demo/player/                 시연 재생기 (모의 프로세스 기록 + 생성기 + 단일 HTML)
+tests/                       재생기 테스트
 docker/                      Ubuntu 24.04 실습 컨테이너
 bin/                         바이너리 위치 (커밋 안 함)
 ```

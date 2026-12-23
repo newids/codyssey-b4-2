@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>장애 진단 시연 재생기 (B4-2)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bar:light-dark(#1240e0,#0d2796);--bg:light-dark(#fff,#0a0d18);--zone:light-dark(#eef2ff,#131a30);--cell:light-dark(#fff,#0a0d18);
+--ink:light-dark(#0b1020,#eef1ff);--mute:light-dark(#525c7a,#a3aed0);--line:light-dark(#c3cdf2,#33406e);
+--blue:light-dark(#1240e0,#8ea6ff);--blueT:light-dark(#d5deff,#22326f);
+--red:light-dark(#c81e2b,#ff8088);--redT:light-dark(#ffdfe1,#51202b);
+--time:light-dark(#8a4b00,#f5b95e);--timeT:light-dark(#ffe9c7,#4a3413);
+--before:light-dark(#c2570c,#d9722b);--after:light-dark(#1240e0,#5b7cf5);
+--sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;--mono:"IBM Plex Mono",Consolas,Menlo,"IBM Plex Sans KR","Malgun Gothic",monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;border-radius:8px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+#app{min-height:100%;display:grid;grid-template-rows:auto 1fr auto}
+header{background:var(--bar);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;padding:12px 24px}
+header h1{font-size:20px;font-weight:700;line-height:1.3;margin-right:auto}
+#origin{font-size:15px;font-weight:500}
+main{position:relative;display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr);--tone:var(--blue)}
+main.red{--tone:var(--red)}main.time{--tone:var(--time)}
+#left{background:var(--zone);padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+#log{font:13px/1.5 var(--mono);color:var(--mute);max-height:22%;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;flex:none}
+#log div{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cmd{background:var(--cell);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+#term{font-size:14px;color:var(--mute);font-weight:500}
+#cmd .line{font:600 16px/1.45 var(--mono);overflow-wrap:anywhere}
+#cmd .p{color:var(--mute);font-weight:400}
+#out{font:13px/1.5 var(--mono);white-space:pre-wrap;overflow:auto;flex:1;min-height:0;margin:0}
+#right{padding:18px 24px;display:flex;flex-direction:column;gap:18px;position:relative}
+#cap{display:grid;gap:5px;align-content:start;min-height:146px}
+#flow{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#flow li{font-size:14px;line-height:1;padding:7px 9px;border-radius:7px;color:var(--mute);background:var(--zone);white-space:nowrap}
+#flow li.done{background:var(--blueT);color:var(--ink)}
+#flow li.now{background:var(--tone);color:var(--bg);font-weight:700}
+#item{margin-left:auto;font-size:14px;color:var(--mute);list-style:none}
+#text{font-size:23px;font-weight:700;line-height:1.3}
+#why{font-size:17px;line-height:1.5;max-width:56em}
+.spot{position:absolute;z-index:4;pointer-events:none;border:3px solid var(--tone);border-radius:14px;opacity:0;transition:left var(--glide),top var(--glide),width var(--glide),height var(--glide),opacity .2s;--glide:.42s cubic-bezier(.3,.8,.25,1)}
+.spot.on{opacity:1}.spot:has(+.spot){z-index:5}
+.spot b{position:absolute;left:50%;top:-15px;transform:translateX(-50%);background:var(--tone);color:var(--bg);font-size:14px;line-height:1;font-weight:700;padding:6px 11px;border-radius:14px;white-space:nowrap}
+#stage{flex:1;min-height:0;display:grid;gap:16px}
+.pane{background:var(--zone);border-radius:12px;padding:14px 16px;overflow:hidden}
+.pane h3{font-size:16px;font-weight:700;line-height:1.3}
+.live{grid-template-rows:auto minmax(0,1fr) auto}
+.stats{display:flex;flex-wrap:wrap;gap:4px 28px;font-size:14px;color:var(--mute)}
+.stats b{font:600 24px/1.2 var(--mono);color:var(--ink);margin-left:6px}
+.chart{display:flex;flex-direction:column;gap:6px;min-height:210px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
+.plot{position:relative;flex:1;margin:10px 12px 22px 44px;touch-action:pan-y}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.grid{position:absolute;left:0;right:0;height:1px;background:var(--line)}
+.plot em{position:absolute;font:13px/1 var(--mono);color:var(--mute);font-style:normal;white-space:nowrap}
+.y{right:calc(100% + 8px);transform:translateY(-50%)}.x{top:calc(100% + 8px);transform:translateX(-50%)}
+.limit{position:absolute;left:0;right:0;height:0;border-top:2px dashed var(--red)}
+.limit span,.gone span{position:absolute;font-size:13px;line-height:1;color:var(--ink);white-space:nowrap;background:var(--zone);padding:3px 5px;border-radius:4px}
+.limit span{left:6px;bottom:4px}
+.dot{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid var(--zone)}
+.gone{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--ink)}
+.gone span{right:6px;top:42%}
+.quiet{position:absolute;top:0;bottom:0;background:var(--timeT);border-radius:6px;display:grid;place-items:center;font-size:15px;font-weight:500;overflow:hidden;white-space:nowrap}
+.tip{position:absolute;z-index:6;pointer-events:none;background:var(--ink);color:var(--bg);font:13px/1.4 var(--mono);padding:6px 9px;border-radius:7px;white-space:nowrap;top:4px}
+.cross{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);pointer-events:none}
+.applog{height:148px;display:flex;flex-direction:column;gap:6px}
+.lines{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;font:13px/1.5 var(--mono);color:var(--mute);-webkit-mask:linear-gradient(#0000,#000 16px);mask:linear-gradient(#0000,#000 16px)}
+.lines div{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lines div.new{color:var(--ink);font-weight:500}
+.compare{grid-template-rows:minmax(0,1fr) auto}
+.table{grid-template-rows:auto;align-content:start}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child>*{border-bottom:0}
+thead th{font-size:14px;color:var(--mute);font-weight:500}
+tbody th{white-space:nowrap;font-weight:500;color:var(--mute)}td{font-weight:500}
+tr.mark>*{background:var(--blueT);color:var(--ink)}
+.table table{font-size:18px}.table th,.table td{padding:17px 14px}
+.check{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.check ul{list-style:none;margin:8px 0 0;padding:0;font:13px/1.6 var(--mono)}
+.check li{display:flex;gap:8px}.check li b{flex:none;width:3.2em;color:var(--blue)}.check li.WARN b{color:var(--time)}.check li.FAIL b{color:var(--red)}
+.threads{align-content:start}
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px}
+.th{background:var(--cell);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.th strong{font:600 20px/1.3 var(--mono);display:block}
+.th dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px}
+.th dt{color:var(--mute)}.th dd{margin:0;font-family:var(--mono)}
+.locks{grid-template-rows:minmax(0,1fr)}
+.graph{position:relative;min-height:320px;height:100%}
+.graph svg{position:absolute;inset:0;width:100%;height:100%}
+.graph line{stroke-width:3;stroke:var(--blue)}.graph line.wait{stroke:var(--time);stroke-dasharray:8 6}.graph.cycle line{stroke:var(--red)}
+.nd{position:absolute;transform:translate(-50%,-50%);width:min(170px,34%);height:74px;display:grid;place-items:center;font:600 19px/1.2 var(--mono);background:var(--cell);border:2px solid var(--line);border-radius:12px}
+.nd.lock{border-radius:37px;background:var(--blueT)}
+.cycle .nd{border-color:var(--red)}
+.ed{position:absolute;transform:translate(-50%,-50%);background:var(--zone);padding:4px 9px;font-size:15px;font-weight:600;border-radius:6px;white-space:nowrap}
+.dim{opacity:.45}.pane{transition:opacity .25s}
+#intro{position:absolute;inset:0;z-index:5;background:var(--bar);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:40px clamp(20px,6vw,80px);opacity:0;visibility:hidden}
+#intro.show{opacity:1;visibility:visible}
+#intro h2{font-size:clamp(32px,4.4vw,50px);line-height:1.15;font-weight:700}
+#intro p{font-size:20px;max-width:34em}
+footer{position:sticky;bottom:0;background:var(--bg);padding:8px 24px 12px;display:grid;gap:6px;z-index:8}
+#time{display:flex;gap:4px}
+#time button{flex:1 1 0;font-size:14px;font-weight:500;padding:8px 2px 0;line-height:1.3;color:var(--mute);white-space:nowrap}
+#time button[aria-current=true]{color:var(--ink);font-weight:700}
+#time i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:5px}
+#time u{display:block;height:8px;background:var(--blue);border-radius:4px;width:0}
+#ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#ctl button{border:1px solid var(--line);padding:0 14px;font-size:15px;font-weight:500}
+#ctl #play{background:var(--blue);color:var(--bg);border-color:var(--blue);min-width:108px;font-weight:700}
+#ctl button[aria-pressed=true]{background:var(--blueT);border-color:var(--blue)}
+#count{margin-left:auto;font-size:14px;color:var(--mute)}
+@media(min-width:1000px) and (min-height:680px){#app{height:100%}main,#left,#right{min-height:0}}
+@media(min-width:1000px) and (max-height:860px){#right{padding-block:12px;gap:16px}#left{padding-block:18px}#cap{min-height:122px;gap:2px}#text{font-size:21px}#why{font-size:16px;line-height:1.4}.pane{padding:10px 14px}.stats b{font-size:20px}.applog{height:112px}.chart{min-height:170px}.compare th,.compare td{padding:5px 10px;font-size:15px}.table table{font-size:16px}.table th,.table td{padding:9px 12px}.th{padding:8px 14px}.tl{margin-top:8px}.th strong{font-size:18px}.th dl{margin-top:2px;gap:0 12px}.check{gap:12px}.check ul{margin-top:2px;font-size:12px;line-height:1.5}.threads th,.threads td{padding:6px 10px}}
+@media(max-width:999px){main{grid-template-columns:minmax(0,1fr)}header,#left,#right,footer{padding-left:16px;padding-right:16px}#log{display:none}#out{height:9em;flex:none}#left{padding-block:18px 12px}#cap{min-height:190px}#text{font-size:20px}#why{font-size:16px}.chart{min-height:260px}.applog{height:220px}.lines div{white-space:normal}#item{margin-left:0;width:100%}footer{box-shadow:0 0 14px #0003}}
+@media(max-width:620px){.check{grid-template-columns:minmax(0,1fr)}#time button{font-size:0;padding-top:14px;min-height:28px}#time i{margin:0}#ctl button{padding:0 11px;font-size:14px}#ctl .xs{display:none}#ctl #play{min-width:84px}table,.table table{font-size:14px}th,td,.table th,.table td{padding:8px 6px}#intro{justify-content:flex-start;padding-top:56px}.nd{font-size:15px;height:60px}.ed{font-size:13px;padding:3px 5px}#flow li:not(.now,#item){display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>장애 진단 시연 재생기</h1><span id="origin"></span></header>
+<main>
+ <section id="left" aria-label="터미널">
+  <div id="log" aria-hidden="true"></div>
+  <div id="cmd"><div id="term"></div><div class="line"></div><pre id="out" tabindex="0" aria-label="명령 출력"></pre></div>
+ </section>
+ <section id="right" aria-label="관측 상태">
+  <div id="cap"><ol id="flow" aria-label="이 장의 진행 순서"></ol><p id="text"></p><p id="why"></p></div>
+  <div id="stage"></div>
+  <div id="intro"><h2></h2><p></p></div>
+ </section>
+ <div class="spot" aria-hidden="true"><b></b></div><div class="spot" aria-hidden="true"><b></b></div>
+</main>
+<footer>
+ <div id="time" role="group" aria-label="장 선택"></div>
+ <div id="ctl">
+  <button id="play">재생</button><button id="prev">이전 단계</button><button id="next">다음 단계</button><button id="nextc">다음 장</button>
+  <button id="step" aria-pressed="false" title="단계가 끝날 때마다 멈춥니다">단계마다 멈춤</button>
+  <button id="speed" aria-label="재생 속도">속도 1배</button><button id="fs" class="xs">전체 화면</button><span id="count"></span>
+ </div>
+</footer>
+</div>
+<script>
+{
+const DATA=/*DATA*/null;
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),box=e=>e.getBoundingClientRect();
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const SPEEDS=[1,1.5,2,3,.5,.75],READ=85,MOVE_MIN=900,MOVE_MAX=6000,MOVE_PER_SEC=420;
+const METRIC={rss:{name:'RSS',unit:'MB',at:1,limit:'MEMORY_LIMIT'},cpu:{name:'CPU',unit:'%',at:2,limit:'CPU_MAX_OCCUPY'}};
+const SIGNAL={0:'정상 종료',137:'SIGKILL',143:'SIGTERM'};
+/* 기록을 화면 단위로 펼친다. 장의 첫 화면은 제목이다. */
+const frames=[];
+DATA.chapters.forEach((c,ci)=>{c.at=frames.length;frames.push({c,ci,m:c.cmds[0],mi:0,st:c.cmds[0].steps[0],intro:true});
+  c.cmds.forEach((m,mi)=>m.steps.forEach((st,si)=>frames.push({c,ci,m,mi,st,first:!si})));c.n=frames.length-c.at});
+let i=0,playing=false,timer=0,pace=0,stepMode=false,anim=null;
+
+/* ---- 차트 ---- */
+const nice=v=>{const p=10**Math.floor(Math.log10(v));return[1,2,2.5,5,10].find(k=>k*p>=v)*p};
+const series=(r,k)=>r.mon.filter(s=>s[METRIC[k].at]!=null).map(s=>[s[0],s[METRIC[k].at]]);
+function plot(list,k,now,quiet){
+  const M=METRIC[k],xmax=Math.max(...list.map(r=>r.end))*1.06,limits=[...new Set(list.map(r=>+r.env[M.limit]))];
+  const showLimit=!quiet,top=Math.max(...list.flatMap(r=>series(r,k).map(s=>s[1])),...(showLimit?limits:[]),k==='cpu'?100:10),stepY=nice(top/3.2),ymax=k==='cpu'?Math.max(125,top*1.14):Math.max(top*1.14,stepY);
+  const X=t=>t/xmax*100,Y=v=>100-v/ymax*100,ys=[],xs=[],stepX=nice(xmax/6);
+  for(let v=0;v<=ymax;v+=stepY)ys.push(v);for(let v=0;v<=xmax;v+=stepX)xs.push(v);
+  const color=r=>r.name.endsWith('before')?'var(--before)':'var(--after)',two=list.length>1;
+  /* 겹치는 구간에서도 Before 선이 보이도록 마지막에 그린다 */
+  const body=[...list].reverse().map(r=>{const p=series(r,k),d=p.map((s,n)=>(n?'L':'M')+X(s[0])+' '+Y(s[1])).join('');
+    return`<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-clip><path d="${d}" stroke="${color(r)}"/></svg>`+p.map(s=>`<i class="dot" data-t="${s[0]}" style="left:${X(s[0])}%;top:${Y(s[1])}%;background:${color(r)}"></i>`).join('')
+    +(quiet?'':`<div class="gone" data-t="${r.end}" style="left:${X(r.end)}%"><span ${two?`style="top:${r.name.endsWith('before')?26:60}%${X(r.end)<30?';right:auto;left:6px':''}"`:''}>${two?(r.name.endsWith('before')?'Before ':'After '):''}${r.end.toFixed(1).replace('.0','')}초 ${r.stopped?'운영자 종료':SIGNAL[r.code]||'종료 '+r.code}</span></div>`)}).join('');
+  const last=list[0].app.at(-1)?.[0]||0;
+  return`<div class="head"><h3>${quiet?'CPU와 로그':M.name} <span style="font-weight:400">(${M.unit})</span></h3><div class="legend">${two?list.map(r=>`<span><i style="background:${color(r)}"></i>${r.name.endsWith('before')?'Before':'After'}</span>`).join(''):''}<span>가로축: 실행 후 경과 시간</span></div></div>
+  <div class="plot" role="img" aria-label="${M.name} 변화 그래프" data-runs="${list.map(r=>r.name)}" data-k="${k}" data-x="${xmax}">${ys.map(v=>`<div class="grid" style="top:${Y(v)}%"></div><em class="y" style="top:${Y(v)}%">${+v.toFixed(1)}</em>`).join('')}${xs.map(v=>`<em class="x" style="left:${X(v)}%">${+v.toFixed(1)}초</em>`).join('')}
+  ${quiet?`<div class="quiet" data-from="${last}" style="left:${X(last)}%">새 로그 없음</div>`:''}
+  ${showLimit?limits.map((v,n)=>`<div class="limit" style="top:${Y(v)}%"><span>${two?(n?'After ':'Before '):''}한도 ${v}${M.unit}</span></div>`).join(''):''}${body}</div>`}
+/* 시각 t까지만 보이게 한다. 선은 기록된 표본만 잇고 화면에서 가린다. */
+function reveal(t){
+  const p=$('.plot');if(!p)return;const xmax=+p.dataset.x,right=100-t/xmax*100;
+  all('[data-clip]').forEach(e=>e.style.clipPath=`inset(-10px ${right}% -10px -10px)`);
+  all('.plot [data-t]').forEach(e=>e.hidden=+e.dataset.t>t+.01);
+  all('.gone').forEach(e=>e.style.display=e.hidden?'none':'');
+  const q=$('.quiet');if(q){const w=Math.max(0,t-q.dataset.from)/xmax*100;q.style.width=w+'%';q.style.color=w<14?'transparent':''}}
+function values(s,t){
+  const r=DATA.runs[s.run],m=r.mon.filter(x=>x[0]<=t+.01).at(-1),gone=!r.stopped&&t>=r.end-.01&&t>0,put=(id,v)=>{const e=$(id);if(e&&e.textContent!==v)e.textContent=v};
+  put('#v-t',t.toFixed(1)+'초');put('#v-rss',m?m[1]+'MB':'-');put('#v-cpu',m&&m[2]!=null?m[2]+'%':'-');put('#v-s',t===0?'시작':gone?'종료됨':'실행 중');
+  const lines=r.app.filter(l=>l[0]<=t+.01),el=$('.lines');
+  if(el&&el.dataset.n!==String(lines.length)){el.dataset.n=lines.length;el.innerHTML=lines.slice(-6).map((l,n,a)=>`<div class="${n===a.length-1?'new':''}" title="${esc(l[1])}">${esc(l[1])}</div>`).join('')||'<div>아직 출력이 없습니다.</div>'}
+  reveal(t)}
+function stream(o,t){const r=DATA.runs[o.run],k=o.stream==='mon'?3:1;return(o.stream==='mon'?r.mon:r.app).filter(l=>l[0]<=t+.01).map(l=>l[k]).join('\n')}
+function setOut(st,t){const e=$('#out'),v=typeof st.out==='string'?st.out:stream(st.out,t);if(e.textContent!==v){e.textContent=v;e.scrollTop=typeof st.out==='string'?0:e.scrollHeight}}
+
+/* ---- 장면 ---- */
+const table=(s,head=s.head,rows=s.rows,mark=s.mark||[])=>`<table><thead><tr>${head.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,n)=>`<tr class="${mark.includes(n)?'mark':''}">${r.map((v,j)=>j?`<td>${esc(v)}</td>`:`<th scope="row">${esc(v)}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
+const SCENES={
+  check:s=>s.groups.map(g=>`<div class="pane" data-at="${g.id}"><h3>${esc(g.title)}</h3><ul>${g.rows.map(([k,v])=>`<li class="${esc(k)}"><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join('')}</ul></div>`).join(''),
+  live:s=>{const r=DATA.runs[s.run];return`<div class="pane" data-at="stat"><div class="stats"><span>PID<b>${r.pid}</b></span><span>상태<b id="v-s"></b></span><span>경과<b id="v-t"></b></span><span>RSS<b id="v-rss"></b></span><span>CPU<b id="v-cpu"></b></span></div></div>
+   <div class="pane chart" data-at="chart">${plot([r],s.metric,s.t,s.quiet)}</div><div class="pane applog" data-at="log"><h3>실행 로그</h3><div class="lines"></div></div>`},
+  compare:s=>`<div class="pane chart" data-at="chart">${plot([DATA.runs[s.a],DATA.runs[s.b]],s.metric)}</div><div class="pane" data-at="cmp">${table(s)}</div>`,
+  table:s=>`<div class="pane" data-at="cmp">${table(s)}</div>`,
+  threads:s=>`<div class="pane" data-at="thr"><h3>PID ${s.pid} 안의 스레드</h3><div class="tl">${s.threads.map(t=>`<div class="th"><strong>${t.id}</strong><dl><dt>역할</dt><dd>${t.id===s.pid?'메인':'추가 스레드'}</dd>${s.show==='id'?'':`<dt>상태</dt><dd>${esc(t.state)}</dd>`}${s.show==='wait'?`<dt>대기 지점</dt><dd>${esc(t.wchan)}</dd><dt>CPU 증가</dt><dd>${t.cpu}초</dd>`:''}</dl></div>`).join('')}</div></div>`
+   +(s.metrics?`<div class="pane" data-at="smp"><h3>시점별 비교</h3>${table(s,['지표',...s.samples.map(x=>x.time)],s.metrics)}</div>`:''),
+  locks:s=>{const[one,lockOne,two,lockTwo]=s.nodes,P={[one]:[20,22],[lockOne]:[80,22],[two]:[80,78],[lockTwo]:[20,78]};
+   const L=s.edges.map(([t,v,l])=>{const a=P[v==='hold'?l:t],b=P[v==='hold'?t:l];return{a,b,v}});
+   return`<div class="pane" data-at="graph"><div class="graph ${s.cycle?'cycle':''}"><svg aria-hidden="true">${L.map(e=>`<line class="${e.v}" x1="${e.a[0]}%" y1="${e.a[1]}%" x2="${e.b[0]}%" y2="${e.b[1]}%"/>`).join('')}</svg>
+   ${s.nodes.map((n,j)=>`<div class="nd ${j%2?'lock':''}" style="left:${P[n][0]}%;top:${P[n][1]}%">${esc(n)}</div>`).join('')}
+   ${s.edges.map(([t,v,l],n)=>`<div class="ed" style="left:${(L[n].a[0]+L[n].b[0])/2}%;top:${(L[n].a[1]+L[n].b[1])/2}%">${esc(t)} ${v==='hold'?'점유':'대기'}</div>`).join('')}
+   ${s.cycle?'<div class="ed" style="left:50%;top:50%;font-size:22px">순환 대기</div>':''}</div></div>`}};
+
+/* ---- 화면 갱신 ---- */
+function moveMs(f){if(f.intro||f.st.scene!=='live')return 0;const d=f.st.s.t-f.st.s.t0;return d<=0?0:Math.min(MOVE_MAX,Math.max(MOVE_MIN,d*MOVE_PER_SEC))}
+/* 진행 중인 움직임. halt 로 멈추고 glide 로 멈춘 곳부터 잇는다 */
+function halt(){if(anim){cancelAnimationFrame(anim.id);anim.id=0}}
+function glide(wait=0){const a=anim;if(!a||a.id||a.q>=1)return;const from=performance.now()+wait-a.q*a.ms;
+  const tick=n=>{a.q=Math.max(a.q,Math.min(1,(n-from)/a.ms));a.put(a.q);a.id=a.q<1?requestAnimationFrame(tick):0};a.id=requestAnimationFrame(tick)}
+function run(f,animate){
+  halt();anim=null;const{st}=f,s=st.s,ms=animate&&!calm.matches?moveMs(f)/SPEEDS[pace]:0;
+  const put=t=>{if(st.scene==='live')values(s,t);setOut(st,t)};
+  if(!ms)return put(st.scene==='live'?s.t:0);
+  put(s.t0);anim={id:0,q:0,ms,put:q=>put(s.t0+(s.t-s.t0)*q)};glide(350)}
+function spots(f,animate){
+  const m=box($('main'));all('.spot').forEach((e,j)=>{const a=!f.intro&&f.st.at[j],el=a&&(a[0]==='cmd'?$('#cmd'):$(`#stage [data-at=${a[0]}]`)),was=e.classList.contains('on');
+    e.classList.toggle('on',!!el);if(!el)return;const q=box(el);
+    e.style.setProperty('--glide',animate&&was&&!calm.matches?'.42s cubic-bezier(.3,.8,.25,1)':'0s');
+    e.style.left=q.left-m.left-4+'px';e.style.top=q.top-m.top-4+'px';e.style.width=q.width+8+'px';e.style.height=q.height+8+'px';e.firstChild.textContent=a[1];
+    if(!j&&animate&&innerWidth<1000&&(q.top<0||q.bottom>box($('footer')).top))scrollTo({top:Math.max(0,scrollY+q.top-28),behavior:calm.matches?'auto':'smooth'})})}
+function show(n,animate=true){
+  i=Math.max(0,Math.min(frames.length-1,n));const f=frames[i],{c,m,st}=f;
+  $('main').className=f.intro?'':st.tone;
+  $('#log').innerHTML=c.cmds.slice(0,f.mi).slice(-3).map(o=>`<div>$ ${esc(o.line)}</div>`).join('');
+  $('#term').textContent=m.term;$('#cmd .line').innerHTML=`<span class="p">$ </span>${f.intro?'':esc(m.line)}`;
+  const list=frames.slice(c.at+1,c.at+c.n);
+  $('#flow').innerHTML=list.map((g,j)=>{const k=c.at+1+j;return`<li class="${k<i?'done':k===i?'now':''}"${k===i?' aria-current="step"':''}>${esc(g.st.op)}</li>`}).join('')+(st.item?`<li id="item" style="background:none">${esc(st.item)}</li>`:'');
+  $('#text').textContent=st.cap;$('#why').textContent=st.why;
+  const stage=$('#stage');stage.className=st.scene;stage.innerHTML=SCENES[st.scene](st.s);
+  const at=st.at.map(a=>a[0]),panes=all('#stage .pane');if(panes.some(e=>at.includes(e.dataset.at)))panes.forEach(e=>e.classList.toggle('dim',!at.includes(e.dataset.at)));
+  if(st.scene==='compare')reveal(1e9);
+  if(f.intro){halt();anim=null;$('#out').textContent='';if(st.scene==='live')values(st.s,0)}else run(f,animate);
+  hover();spots(f,animate);
+  if(f.first&&animate&&!calm.matches)$('#cmd .line').animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:450,easing:'steps(18)'});
+  const it=$('#intro');it.children[0].textContent=c.title;it.children[1].textContent=c.desc;it.classList.toggle('show',!!f.intro);
+  if(f.intro&&animate&&!calm.matches)it.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],{duration:420,easing:'ease-in-out'});
+  all('#time button').forEach((b,j)=>{const k=DATA.chapters[j];b.setAttribute('aria-current',j===f.ci);b.querySelector('u').style.width=Math.max(0,Math.min(1,(i-k.at+1)/k.n))*100+'%'});
+  $('#count').textContent=`단계 ${i+1} / ${frames.length}`;
+  try{if(location.hash!=='#'+c.id)history.replaceState(null,'','#'+c.id)}catch{/* 파일로 열면 주소를 못 바꾸는 브라우저가 있다 */}
+  plan()}
+/* 표본 위에 마우스를 올리면 가장 가까운 값을 보여 준다 */
+function hover(){const p=$('.plot');if(!p)return;const clear=()=>p.querySelectorAll('.tip,.cross').forEach(e=>e.remove());
+  p.onpointerleave=clear;p.onpointermove=e=>{clear();const b=box(p),t=(e.clientX-b.left)/b.width*p.dataset.x,k=p.dataset.k,shown=[...p.querySelectorAll('.dot')].some(d=>!d.hidden);if(!shown)return;
+    const st=frames[i].st,now=st.scene==='live'?parseFloat($('#v-t').textContent):1e9;
+    const rows=p.dataset.runs.split(',').map(n=>{const s=series(DATA.runs[n],k).filter(x=>x[0]<=now+.05).sort((x,y)=>Math.abs(x[0]-t)-Math.abs(y[0]-t))[0];return s&&{n,s}}).filter(Boolean);if(!rows.length)return;
+    const near=rows.sort((x,y)=>Math.abs(x.s[0]-t)-Math.abs(y.s[0]-t))[0],x=near.s[0]/p.dataset.x*100;
+    p.insertAdjacentHTML('beforeend',`<div class="cross" style="left:${x}%"></div><div class="tip" style="${x>65?`right:${100-x+1}%`:`left:${x+1}%`}">${near.n} ${near.s[0].toFixed(1)}초 ${near.s[1]}${METRIC[k].unit}</div>`)}}
+/* 움직임을 보는 시간과 글을 읽는 시간 중 긴 쪽만큼 머문다 */
+function dwell(f){return f.intro?1500+(f.c.title.length+f.c.desc.length)*READ:Math.max(moveMs(f)+1500,1800+(f.st.cap.length+f.st.why.length)*READ)}
+function plan(){clearTimeout(timer);if(!playing)return;timer=setTimeout(()=>{if(i>=frames.length-1||stepMode&&!frames[i].intro)return play(false);show(i+1)},dwell(frames[i])/SPEEDS[pace])}
+function play(on){playing=on;$('#play').textContent=on?'일시 정지':'재생';if(!on)halt();if(on&&i>=frames.length-1)return show(0);if(on&&stepMode&&!frames[i].intro)return show(i+1);if(on)glide();plan()}
+const manual=n=>{play(false);show(n)};
+const mocks=Object.values(DATA.mock).filter(Boolean).length,label={oom:'OOM',cpu:'CPU',deadlock:'Deadlock'};
+$('#origin').textContent=mocks===3?'도구 시연용 모의 프로세스 기록이며, 리포트 증거가 아닙니다':mocks?`실제 실행 기록 (모의 기록: ${Object.keys(DATA.mock).filter(k=>DATA.mock[k]).map(k=>label[k]).join(', ')})`:'실제 바이너리 실행 기록';
+$('#time').innerHTML=DATA.chapters.map((c,j)=>`<button data-j="${j}" style="flex-grow:${Math.sqrt(c.n)}" aria-label="${esc(c.label)}: ${esc(c.title)}"><i><u></u></i>${esc(c.label)}</button>`).join('');
+$('#time').onclick=e=>{const b=e.target.closest('button');if(b)show(DATA.chapters[b.dataset.j].at)};
+$('#play').onclick=()=>play(!playing);$('#prev').onclick=()=>manual(i-1);$('#next').onclick=()=>manual(i+1);
+$('#nextc').onclick=()=>show(DATA.chapters[frames[i].ci+1]?.at??frames.length-1);
+$('#step').onclick=e=>{stepMode=!stepMode;e.currentTarget.setAttribute('aria-pressed',stepMode)};
+$('#speed').onclick=e=>{pace=(pace+1)%SPEEDS.length;e.currentTarget.textContent=`속도 ${SPEEDS[pace]}배`;plan()};
+$('#fs').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('#fs').textContent='전체 화면 불가'})};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,b=e.target.closest?.('button');
+  if(k===' '&&!b){e.preventDefault();play(!playing)}else if(k==='Enter'&&!b)$('#nextc').click();
+  else if(k==='ArrowRight'){e.preventDefault();manual(i+1)}else if(k==='ArrowLeft'){e.preventDefault();manual(i-1)}});
+addEventListener('resize',()=>spots(frames[i],false));document.fonts?.ready.then(()=>spots(frames[i],false));
+const route=()=>DATA.chapters.find(c=>c.id===location.hash.slice(1))?.at||0;
+addEventListener('hashchange',()=>{if(location.hash.slice(1)!==frames[i].c.id)show(route())});
+show(route(),false);if(!calm.matches)play(true);
+window.demoPlayer={show:(n,a)=>{play(false);show(n,a)},frames,get at(){return i},get playing(){return playing},seconds:()=>frames.reduce((a,f)=>a+dwell(f),0)/1000};
+}
+</script>
+</body>
+</html>

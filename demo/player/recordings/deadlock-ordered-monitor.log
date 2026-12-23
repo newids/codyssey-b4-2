@@ -1,0 +1,8 @@
+# monitor start 2026-12-23 07:28:26 target=215 interval=0s host=b4-2-lab cores=10
+# MEMORY_LIMIT=512 CPU_MAX_OCCUPY=100 MULTI_THREAD_ENABLE=true
+# CPU 는 top 기준 코어 1개=100% (멀티스레드면 100% 초과 가능). NA = 그 순간 top 이 값을 못 읽음(종료 직전 등). MEM 은 전체 메모리 대비 %
+[2026-12-23 07:28:28] PROCESS:215 PID:215 EXITED (ps 조회 시점에 이미 종료)
+[2026-12-23 07:28:28] PROCESS:215 NOT FOUND (1/3)
+[2026-12-23 07:28:28] PROCESS:215 NOT FOUND (2/3)
+[2026-12-23 07:28:28] PROCESS:215 NOT FOUND (3/3)
+# monitor end 2026-12-23 07:28:28 (process gone)

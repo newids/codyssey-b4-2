@@ -1,0 +1,8 @@
+top - 07:28:28 up 0 min,  0 user,  load average: 0.00, 0.00, 0.00
+Tasks:   1 total,   1 running,   0 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 13.1 us,  7.8 sy,  0.0 ni, 66.8 id, 10.4 wa,  0.0 hi,  1.8 si,  0.0 st 
+MiB Mem :   7834.2 total,   6974.3 free,    561.5 used,    493.8 buff/cache     
+MiB Swap:   1024.0 total,   1024.0 free,      0.0 used.   7272.8 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+    216 ubuntu    20   0   14724   9708   5560 R 100.0   0.1   0:01.24 python3
