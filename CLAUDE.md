@@ -101,5 +101,6 @@ python3 scripts/analyze_schedule.py <app.log>                                   
 | `docs/평가-답변서.md`, `docs/guide/03-시연-시나리오.md` | 평가항목 답변서, 평가 면담 시연 순서 |
 | `scripts/analyze_schedule.py` | 로그 타임스탬프로 전환 순서·버스트 길이·점유 비율 정량화 (stdlib only) |
 | `demo/player/` | 시연 재생기. `record.sh`(컨테이너에서 모의 실행 기록) → `recordings/` → `build_player.py` → `index.html`. 실제 증거가 before/after 모두 있으면 그쪽을 우선한다. 증거·템플릿을 바꾸면 다시 빌드하고 `python3 -m unittest discover -s tests` 실행 |
+| `demo/video/` | 수행 과정 모션 그래픽 `motion.mp4` 와 생성기 `build_motion.py`. 사용법은 `demo/video/README.md` |
 | `docker/Dockerfile`, `docker/compose.yml` | Ubuntu 24.04 실습 컨테이너, 일반 사용자 `ubuntu`, 포트 15034 매핑 |
 | `README.md` | 제출 표지. Issue 번호·실행 환경 표의 `<…>` 를 채워야 함 |

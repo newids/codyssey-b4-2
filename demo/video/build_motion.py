@@ -1,7 +1,7 @@
 """모션 그래픽 생성기: 기록 파일 → 장면 데이터 → 프레임 → MP4.
 
-    python3 demo/motion/build_motion.py                  # demo/motion/motion.mp4 를 다시 만든다
-    python3 demo/motion/build_motion.py --still 40 8 out # 지정한 초의 화면만 PNG 로 저장 (점검용)
+    python3 demo/video/build_motion.py                  # demo/video/motion.mp4 를 다시 만든다
+    python3 demo/video/build_motion.py --still 40 8 out # 지정한 초의 화면만 PNG 로 저장 (점검용)
 
 수치와 로그는 시연 재생기와 같은 규칙으로 읽는다. docs/evidence/ 에 실제 기록이 있으면 그것을,
 없으면 demo/player/recordings/ 의 모의 기록을 쓰고 화면에 표시한다.
@@ -81,7 +81,10 @@ def load_data(evidence=ROOT / "docs" / "evidence", recordings=PLAYER / "recordin
 
 def render_html(data):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    return read_text(HERE / "template.html").replace("/*DATA*/null", payload)
+    html = read_text(HERE / "template.html")
+    for slot, name in (("/*MOVES*/", "moves.js"), ("/*SCENES*/", "scenes.js")):
+        html = html.replace(slot, read_text(HERE / name))
+    return html.replace("/*DATA*/null", payload)
 
 
 def open_page(playwright, html_path):

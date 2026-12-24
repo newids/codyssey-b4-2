@@ -1,7 +1,9 @@
 """모션 그래픽이 기록 파일과 같은 수치를 쓰는지 확인한다 (stdlib only, 렌더링은 하지 않는다)."""
 
+import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -10,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORDINGS = ROOT / "demo" / "player" / "recordings"
-sys.path.insert(0, str(ROOT / "demo" / "motion"))
+sys.path.insert(0, str(ROOT / "demo" / "video"))
 
 import build_motion  # noqa: E402
 import sound  # noqa: E402
@@ -69,7 +71,8 @@ class MotionTest(unittest.TestCase):
 
     def test_html_embeds_data_without_closing_script(self):
         html = build_motion.render_html({"line": "</script>"})
-        self.assertNotIn("/*DATA*/null", html)
+        for slot in ("/*DATA*/null", "/*MOVES*/", "/*SCENES*/"):
+            self.assertNotIn(slot, html)
         self.assertEqual(html.count("</script>"), 1)
 
     def test_sound_has_requested_length_and_silence_between_cues(self):
@@ -79,6 +82,43 @@ class MotionTest(unittest.TestCase):
             self.assertEqual(file.getnframes(), 3 * sound.RATE)
             file.setpos(int(1.2 * sound.RATE))
             self.assertEqual(set(file.readframes(1000)), {0})
+
+
+@unittest.skipUnless(shutil.which("node"), "node 없음")
+class MovesTest(unittest.TestCase):
+    """moves.js 의 시간 함수. 화면이 없어도 계산할 수 있는 부분만 확인한다."""
+
+    def run_js(self, expression):
+        code = (ROOT / "demo" / "video" / "moves.js").read_text(encoding="utf-8")
+        script = f"{code}\nconsole.log(JSON.stringify({expression}))"
+        done = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+        return json.loads(done.stdout)
+
+    def test_retype_types_wrong_line_then_deletes_and_types_final_line(self):
+        plan = '{at: 1, wrong: "재부팅", final: "원인부터", type: .1, pause: .5, erase: .05, again: .07}'
+        shown = self.run_js(f"[0, 1.25, 1.6, 1.86, 9].map(t => retype(t, {plan}).shown)")
+        self.assertEqual(shown, ["", "재부", "재부팅", "재부", "원인부터"])
+
+    def test_retype_keys_cover_every_stroke_in_order(self):
+        keys = self.run_js('retypeKeys({at: 0, wrong: "가나", final: "다라마", type: .1, pause: .5, erase: .05, again: .07})')
+        self.assertEqual([kind for _, kind in keys], ["key"] * 2 + ["back"] * 2 + ["key"] * 3)
+        self.assertEqual([at for at, _ in keys], sorted(at for at, _ in keys))
+
+    def test_reel_rests_on_whole_rows_between_steps(self):
+        self.assertEqual(self.run_js("[0, 1.8, 3, 9].map(t => reelPos(t, [1, 2, 3.5], .55))"), [0, 1, 2, 3])
+
+    def test_press_only_moves_stack_after_a_later_card_lands(self):
+        first, later = self.run_js("[pressOf(1, [1, 2], 0), pressOf(2.08, [1, 2], 0)]")
+        self.assertEqual(first, 0)
+        self.assertGreater(later, 0)
+
+    def test_plane_row_inverts_projection(self):
+        cam = "{fx: 900, fy: 600, zoom: 1.8, rz: -.2, tilt: 1, cx: 960, cy: 620}"
+        dy, dk = self.run_js(
+            f"(() => {{ const c = {cam}, p = project(c, 1100, 640, 80), r = planeRow(c, p.y, 80);"
+            " return [r.v - p.v, r.k - p.k]; })()")
+        self.assertAlmostEqual(dy, 0, places=6)
+        self.assertAlmostEqual(dk, 0, places=6)
 
 
 if __name__ == "__main__":
