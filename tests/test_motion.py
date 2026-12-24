@@ -75,6 +75,12 @@ class MotionTest(unittest.TestCase):
             self.assertNotIn(slot, html)
         self.assertEqual(html.count("</script>"), 1)
 
+    def test_html_embeds_every_font_so_no_installed_font_is_needed(self):
+        html = build_motion.render_html({})
+        self.assertNotIn("/*FONTS*/", html)
+        self.assertEqual(html.count("@font-face"), len(build_motion.FONTS))
+        self.assertEqual(html.count(";base64,"), len(build_motion.FONTS))
+
     def test_sound_has_requested_length_and_silence_between_cues(self):
         path = self.folder / "sound.wav"
         sound.write_wav(path, [[0.1, "hit"], [2.0, "ramp", 2.5, 110, 330]], 3)

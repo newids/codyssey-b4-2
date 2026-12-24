@@ -1,7 +1,8 @@
 # 수행 과정과 결과 모션 그래픽
 
-[`motion.mp4`](motion.mp4) 는 [수행 가이드](../../docs/guide/00-수행-가이드.md)의 1~8단계와 세 장애의 Before/After 결과를 보여 주는 영상이다
+[`motion.mp4`](https://newids.github.io/codyssey-b4-2/video/motion.mp4) 는 [수행 가이드](../../docs/guide/00-수행-가이드.md)의 1~8단계와 세 장애의 Before/After 결과를 보여 주는 영상이다
 (2분 7초, 1920×1080, 효과음 있음, 내레이션 없음).
+영상 파일은 저장소에 넣지 않는다. `main` 에 푸시하면 GitHub Actions 가 녹화해 위 주소에 올린다.
 
 | 시각 | 장면 | 가이드 | 움직임 |
 |---|---|---|---|
@@ -24,6 +25,7 @@
 |---|---|
 | `moves.js` | 움직임 도구. 시간 함수와 기울인 평면 투영은 `tests/test_motion.py` 가 확인한다(node 필요, 없으면 건너뜀) |
 | `scenes.js` | 제목, 단계 지도, 점검, 실험 설계, 결과, 리포트, 마무리 |
+| `fonts/` | 화면에 넣는 글꼴. Pretendard 1.3.9 서브셋, Roboto Mono (둘 다 SIL OFL 1.1, 라이선스 동봉) |
 | `template.html` | 그리기 도구, 케이스 A/B/C, 시간표와 효과음 신호 |
 
 ## 화면의 수치
@@ -41,4 +43,4 @@ python3 demo/video/build_motion.py --still 40 88 /tmp/stills   # 40초, 88초 �
 python3 -m unittest discover -s tests
 ```
 
-글꼴은 Pretendard 와 RobotoMono Nerd Font 를 쓴다. 없으면 시스템 글꼴로 대체된다.
+글꼴은 `fonts/` 의 파일을 쓰므로 따로 설치하지 않아도 된다.

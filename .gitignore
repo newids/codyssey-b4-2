@@ -17,5 +17,8 @@ scripts/env.sh
 # 리허설(모의 프로세스) 산출물 - 리포트 증거 아님
 docs/evidence/rehearsal/
 
+# 모션 그래픽 영상 - 배포할 때 녹화한다 (.github/workflows/pages.yml)
+demo/video/motion.mp4
+
 # Python 바이트코드 캐시
 __pycache__/

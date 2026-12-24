@@ -1,4 +1,5 @@
-# 시연 재생기(demo/player/index.html)를 GitHub Pages 에 배포한다.
+# 시연 재생기(demo/player/index.html)와 모션 그래픽 영상을 GitHub Pages 에 배포한다.
+# mp4 는 저장소에 두지 않고 여기서 녹화한다. 영상에 영향을 주는 파일이 그대로면 캐시에 있는 파일을 쓴다.
 name: Deploy demo player
 
 on:
@@ -23,6 +24,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -31,10 +33,27 @@ jobs:
       # index.html 이 현재 기록으로 만든 최신 파일인지도 여기서 확인된다.
       - name: Run tests
         run: python3 -m unittest discover -s tests
+      - name: Restore recorded video
+        id: video
+        uses: actions/cache@v6
+        with:
+          path: demo/video/motion.mp4
+          # 영상에 영향을 주는 파일을 빠뜨리면 옛 영상이 배포된다. 이 파일은 playwright 버전 때문에 넣는다.
+          key: video-${{ hashFiles('demo/video/*.py', 'demo/video/*.js', 'demo/video/template.html', 'demo/video/fonts/**', 'demo/player/records.py', 'demo/player/recordings/**', 'docs/evidence/**', '.github/workflows/pages.yml') }}
+      - name: Record video
+        if: steps.video.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ffmpeg
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q playwright==1.66.1
+          "$RUNNER_TEMP/venv/bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/venv/bin/python" demo/video/build_motion.py
       - name: Prepare site
         run: |
-          mkdir _site
+          mkdir -p _site/video
           cp demo/player/index.html _site/index.html
+          cp demo/video/motion.mp4 _site/video/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <title>B4-2 수행 과정과 결과</title>
-<style>html,body{margin:0;background:#f3f5fb}canvas{display:block;width:100vw;height:auto}</style>
+<style>/*FONTS*/html,body{margin:0;background:#f3f5fb}canvas{display:block;width:100vw;height:auto}</style>
 <canvas id="c" width="1920" height="1080"></canvas>
 <script>
 "use strict";
@@ -10,7 +10,7 @@ const D = /*DATA*/null;
 let g = document.getElementById("c").getContext("2d");  // layer() 가 잠시 다른 캔버스로 바꾼다
 const W = 1920, H = 1080, L = 140, R = 1780;
 const C = {bg:"#f3f5fb", ink:"#0b1020", mute:"#525c7a", line:"#b9c3e4", pale:"#e2e8f8", before:"#c2570c", beforeT:"#f3c9a6", after:"#1240e0", afterT:"#b9c8fb", stop:"#d5d8df", white:"#ffffff"};
-const SANS = 'Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif', MONO = '"RobotoMono Nerd Font Mono","Roboto Mono",Menlo,Pretendard,monospace';
+const SANS = 'Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif', MONO = '"Roboto Mono",Pretendard,monospace';
 
 /* ---------- 도구 ---------- */
 const clamp = x => Math.max(0, Math.min(1, x));
@@ -242,7 +242,7 @@ window.CUES = (() => {
   return c;
 })();
 window.frame = (t, kind) => { draw(t); return document.getElementById("c").toDataURL(kind, .94); };
-window.ready = Promise.all([500, 600, 700, 800].map(w => document.fonts.load(`${w} 40px Pretendard`, "가A"))).then(() => draw(0));
+window.ready = Promise.all([...document.fonts].map(f => f.load())).then(() => draw(0));
 /* 브라우저로 직접 열면 소리 없이 반복 재생 */
 if (!navigator.webdriver) { const t0 = performance.now(); (function loop() { draw((performance.now() - t0) / 1000 % window.DURATION); requestAnimationFrame(loop); })(); }
 </script>

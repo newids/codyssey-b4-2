@@ -29,6 +29,13 @@ from records import RecordError, load_case, lock_events, read_text  # noqa: E402
 FPS = 30
 MAX_WORKERS = 5
 CASES = ("oom", "cpu", "deadlock")
+FONTS = (  # 글꼴 이름, 굵기, fonts/ 의 파일. 설치된 글꼴에 기대지 않아야 배포 서버에서도 같은 화면이 나온다
+    ("Pretendard", "500", "Pretendard-Medium.subset.woff2"),
+    ("Pretendard", "600", "Pretendard-SemiBold.subset.woff2"),
+    ("Pretendard", "700", "Pretendard-Bold.subset.woff2"),
+    ("Pretendard", "800", "Pretendard-ExtraBold.subset.woff2"),
+    ("Roboto Mono", "100 700", "RobotoMono.ttf"),
+)
 RSS_IN_LOG = re.compile(r"rss[ =]([\d.]+)MB")
 CPU_IDLE = re.compile(r"^%Cpu\(s\):.*?([\d.]+)\s*id", re.M)
 
@@ -79,12 +86,20 @@ def load_data(evidence=ROOT / "docs" / "evidence", recordings=PLAYER / "recordin
     }
 
 
+def font_faces():
+    faces = []
+    for family, weight, name in FONTS:
+        body = base64.b64encode((HERE / "fonts" / name).read_bytes()).decode("ascii")
+        faces.append(f'@font-face{{font-family:"{family}";font-weight:{weight};src:url(data:font/{name.rsplit(".", 1)[1]};base64,{body})}}')
+    return "".join(faces)
+
+
 def render_html(data):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     html = read_text(HERE / "template.html")
     for slot, name in (("/*MOVES*/", "moves.js"), ("/*SCENES*/", "scenes.js")):
         html = html.replace(slot, read_text(HERE / name))
-    return html.replace("/*DATA*/null", payload)
+    return html.replace("/*FONTS*/", font_faces()).replace("/*DATA*/null", payload)
 
 
 def open_page(playwright, html_path):
