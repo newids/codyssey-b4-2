@@ -1,6 +1,6 @@
 """모션 그래픽 생성기: 기록 파일 → 장면 데이터 → 프레임 → MP4.
 
-    python3 demo/video/build_motion.py                  # demo/video/motion.mp4 를 다시 만든다
+    python3 demo/video/build_motion.py                  # demo/video/walkthrough.mp4 를 다시 만든다
     python3 demo/video/build_motion.py --still 40 8 out # 지정한 초의 화면만 PNG 로 저장 (점검용)
 
 수치와 로그는 시연 재생기와 같은 규칙으로 읽는다. docs/evidence/ 에 실제 기록이 있으면 그것을,
@@ -175,7 +175,7 @@ def main():
                     (out / f"{at:06.2f}.png").write_bytes(grab(page, at, "image/png"))
                 return
             duration, cues, starts, hush = page.evaluate("[window.DURATION, window.CUES, window.STARTS, window.HUSH_AT]")
-        target = HERE / "motion.mp4"
+        target = HERE / "walkthrough.mp4"
         audio = {"cues": cues, "starts": starts, "hush": hush, "mock": any(data["mock"].values())}
         render_video(path, duration, audio, folder, target)
         print(f"{target} ({target.stat().st_size:,} bytes)")
