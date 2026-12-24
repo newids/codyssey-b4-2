@@ -130,8 +130,8 @@ def render_part(html_path, target, first, last):
         raise RuntimeError(f"ffmpeg 실패 (종료 코드 {encoder.returncode})")
 
 
-def render_video(html_path, duration, cues, folder, target):
-    from sound import write_wav
+def render_video(html_path, duration, audio, folder, target):
+    from soundtrack import write_mix
 
     total = round(duration * FPS)
     workers = max(1, min(MAX_WORKERS, (os.cpu_count() or 2) // 2))
@@ -139,7 +139,7 @@ def render_video(html_path, duration, cues, folder, target):
     parts = [folder / f"part{i}.mp4" for i in range(workers)]
     with ProcessPoolExecutor(workers) as pool:
         jobs = [pool.submit(render_part, html_path, *job) for job in zip(parts, edges, edges[1:])]
-        write_wav(folder / "sound.wav", cues, duration)
+        write_mix(folder / "sound.wav", folder, **audio, duration=duration)
         for job in jobs:
             job.result()
     listing = folder / "parts.txt"
@@ -156,7 +156,8 @@ def main():
     if args.still and len(args.still) < 2:
         parser.error("--still 은 초를 하나 이상, 마지막에 저장 폴더를 받는다")
     try:
-        html = render_html(load_data())
+        data = load_data()
+        html = render_html(data)
     except (OSError, RecordError) as error:
         sys.exit(f"장면 데이터를 만들지 못함: {error}")
     from playwright.sync_api import sync_playwright
@@ -173,9 +174,10 @@ def main():
                 for at in map(float, args.still[:-1]):
                     (out / f"{at:06.2f}.png").write_bytes(grab(page, at, "image/png"))
                 return
-            duration, cues = page.evaluate("[window.DURATION, window.CUES]")
+            duration, cues, starts, hush = page.evaluate("[window.DURATION, window.CUES, window.STARTS, window.HUSH_AT]")
         target = HERE / "motion.mp4"
-        render_video(path, duration, cues, folder, target)
+        audio = {"cues": cues, "starts": starts, "hush": hush, "mock": any(data["mock"].values())}
+        render_video(path, duration, audio, folder, target)
         print(f"{target} ({target.stat().st_size:,} bytes)")
 
 

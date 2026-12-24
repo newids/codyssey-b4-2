@@ -250,6 +250,7 @@ function ending(t) {
   lifeline(t, 930, .8 * io(seg(t, 0, 1)), 0, W * out(seg(t, 0, 1.4)), C.after);
   rise(stem, L, 400, o, k); if (shown > 0) group(shown, () => reel(WORDS, reelPos(t, ROLLS, .55), L + width(stem, o) + 40, 400, 116, 150, "#8f99b8", C.after));
   const at = ROLLS.at(-1) + .9;
+  rise("내레이션은 AI가 합성한 음성이다.", L, 756, {s: 30, c: C.mute}, seg(t, at + .5, at + 1.1));
   if (anyMock) { rise("이 영상의 수치는 모의 프로세스로 돌린 리허설 기록이다.", L, 640, {s: 38, c: C.mute}, seg(t, at, at + .6)); rise("다음 할 일: agent-leak-app 을 실행해 실제 증거로 바꾸기", L, 698, {s: 38, w: 700}, seg(t, at + .3, at + .9)); }
   else rise("모든 수치는 agent-leak-app 실행 기록에서 읽었다.", L, 640, {s: 38, c: C.mute}, seg(t, at, at + .6));
 }

@@ -15,7 +15,9 @@ RECORDINGS = ROOT / "demo" / "player" / "recordings"
 sys.path.insert(0, str(ROOT / "demo" / "video"))
 
 import build_motion  # noqa: E402
+import music  # noqa: E402
 import sound  # noqa: E402
+import soundtrack  # noqa: E402
 
 
 class MotionTest(unittest.TestCase):
@@ -88,6 +90,33 @@ class MotionTest(unittest.TestCase):
             self.assertEqual(file.getnframes(), 3 * sound.RATE)
             file.setpos(int(1.2 * sound.RATE))
             self.assertEqual(set(file.readframes(1000)), {0})
+
+
+class SoundtrackTest(unittest.TestCase):
+    """배경 음악과 내레이션의 배치."""
+
+    STARTS = [0, 8, 18, 29, 42, 60, 73, 94, 106, 118]
+    HUSH = [80.95, 88.1]
+
+    def test_music_starts_no_note_while_the_deadlock_is_frozen(self):
+        times = [note[0] for note in music.score(self.STARTS, self.HUSH, 127)]
+        self.assertFalse([at for at in times if self.HUSH[0] <= at < self.HUSH[1]])
+        self.assertTrue([at for at in times if at < self.HUSH[0]] and [at for at in times if at >= self.HUSH[1]])
+
+    def test_every_line_has_a_recorded_voice_and_scene_order(self):
+        lines = soundtrack.spoken_lines(True)
+        for line in lines:
+            self.assertTrue((soundtrack.HERE / "narration" / f"{line['id']}.m4a").is_file(), line["id"])
+        begins = [self.STARTS[line["scene"]] + line["at"] for line in lines]
+        self.assertEqual(begins, sorted(begins))
+
+    def test_mock_notice_is_spoken_only_for_mock_records(self):
+        self.assertIn("22-ending", [line["id"] for line in soundtrack.spoken_lines(True)])
+        self.assertNotIn("22-ending", [line["id"] for line in soundtrack.spoken_lines(False)])
+
+    def test_narration_delay_applies_to_every_channel(self):
+        """:all=1 이 없으면 한쪽 채널에서 모든 문장이 처음부터 겹쳐 나온다."""
+        self.assertEqual(soundtrack.mix_filter(2, self.HUSH, [400, 900], 127).count(":all=1"), 2)
 
 
 @unittest.skipUnless(shutil.which("node"), "node 없음")

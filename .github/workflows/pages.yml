@@ -39,7 +39,7 @@ jobs:
         with:
           path: demo/video/motion.mp4
           # 영상에 영향을 주는 파일을 빠뜨리면 옛 영상이 배포된다. 이 파일은 playwright 버전 때문에 넣는다.
-          key: video-${{ hashFiles('demo/video/*.py', 'demo/video/*.js', 'demo/video/template.html', 'demo/video/fonts/**', 'demo/player/records.py', 'demo/player/recordings/**', 'docs/evidence/**', '.github/workflows/pages.yml') }}
+          key: video-${{ hashFiles('demo/video/*.py', 'demo/video/*.js', 'demo/video/template.html', 'demo/video/fonts/**', 'demo/video/narration.json', 'demo/video/narration/**', 'demo/player/records.py', 'demo/player/recordings/**', 'docs/evidence/**', '.github/workflows/pages.yml') }}
       - name: Record video
         if: steps.video.outputs.cache-hit != 'true'
         run: |
