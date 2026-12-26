@@ -23,6 +23,7 @@
 
 | 파일 | 내용 |
 |---|---|
+| `tools.js` | 화면 크기, 색, 그리기 도구. [평가 답변 영상](../evaluation/README.md)도 쓴다 |
 | `index.html` | 영상 플레이어([웹에서 보기](https://newids.github.io/codyssey-b4-2/video/)). 같은 폴더에 `walkthrough.mp4` 가 없으면 웹에 올린 영상을 재생한다 |
 | `moves.js` | 움직임 도구. 시간 함수와 기울인 평면 투영은 `tests/test_motion.py` 가 확인한다(node 필요, 없으면 건너뜀) |
 | `scenes.js` | 제목, 단계 지도, 점검, 실험 설계, 결과, 리포트, 마무리 |

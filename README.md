@@ -22,6 +22,7 @@ Codyssey 미션 B4-2 (Linux와 OS) 제출물. 제공 바이너리 `agent-leak-ap
 | [docs/guide/03-시연-시나리오.md](docs/guide/03-시연-시나리오.md) | 평가 면담 15분 시연 순서 (명령어 + 말할 것) |
 | [demo/player/index.html](demo/player/index.html) | 시연 재생기. 브라우저로 열면 시연 과정이 단계별로 재생된다 ([웹에서 바로 보기](https://newids.github.io/codyssey-b4-2/), [사용법](demo/player/README.md)) |
 | [demo/video/index.html](demo/video/index.html) | 수행 과정과 결과 모션 그래픽 2분 7초 (한국어 내레이션). 현재 수치는 모의 프로세스 기록 ([웹에서 바로 보기](https://newids.github.io/codyssey-b4-2/video/), [mp4](https://newids.github.io/codyssey-b4-2/video/walkthrough.mp4), [설명](demo/video/README.md)) |
+| [demo/evaluation/index.html](demo/evaluation/index.html) | 평가 질문 21개에 답하는 모션 그래픽 8분 44초 (한국어 내레이션, 질문별 이동). 수치는 모의 프로세스 기록이고 실제 증거가 없는 항목은 없다고 밝힌다 ([웹에서 바로 보기](https://newids.github.io/codyssey-b4-2/evaluation/), [mp4](https://newids.github.io/codyssey-b4-2/evaluation/evaluation.mp4), [설명](demo/evaluation/README.md)) |
 | [docs/guide/01-평가-대비-체크리스트.md](docs/guide/01-평가-대비-체크리스트.md) | 요구사항 ↔ 증거 파일 대응표 |
 | [docs/qa/문제와-답변.md](docs/qa/문제와-답변.md) | 개념 Q&A 45문항 |
 | [scripts/rehearsal/](scripts/rehearsal/) | 도구 리허설용 모의 프로세스 (누수·CPU 폭주·락 순환 대기). 증거로 쓰지 않음 |

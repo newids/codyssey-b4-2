@@ -102,5 +102,6 @@ python3 scripts/analyze_schedule.py <app.log>                                   
 | `scripts/analyze_schedule.py` | 로그 타임스탬프로 전환 순서·버스트 길이·점유 비율 정량화 (stdlib only) |
 | `demo/player/` | 시연 재생기. `record.sh`(컨테이너에서 모의 실행 기록) → `recordings/` → `build_player.py` → `index.html`. 실제 증거가 before/after 모두 있으면 그쪽을 우선한다. 증거·템플릿을 바꾸면 다시 빌드하고 `python3 -m unittest discover -s tests` 실행 |
 | `demo/video/` | 수행 과정 모션 그래픽 생성기 `build_motion.py` 와 영상 플레이어 `index.html`. `walkthrough.mp4` 는 커밋하지 않고(gitignore) `pages.yml` 이 녹화해 배포한다. 영상에 영향을 주는 파일을 추가하면 그 캐시 키에도 넣는다. 사용법은 `demo/video/README.md` |
+| `demo/evaluation/` | 평가 질문 21개 답변 영상. 대본은 `content.json`(질문은 `B4-2 평가항목.md` 원문 그대로), 대본을 바꾸면 `narrate.py` 로 음성을, `build_evaluation.py` 로 `index.html` 을 다시 만든다. 그리기 도구·음악·녹화 코드는 `demo/video` 것을 쓴다. `evaluation.mp4` 는 커밋하지 않는다. 사용법은 `demo/evaluation/README.md` |
 | `docker/Dockerfile`, `docker/compose.yml` | Ubuntu 24.04 실습 컨테이너, 일반 사용자 `ubuntu`, 포트 15034 매핑 |
 | `README.md` | 제출 표지. Issue 번호·실행 환경 표의 `<…>` 를 채워야 함 |

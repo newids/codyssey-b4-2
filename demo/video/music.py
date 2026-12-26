@@ -64,11 +64,11 @@ def hat():
     return out
 
 
-def score(starts, hush, duration):
+def score(starts, hush, duration, scenes=SCENES):
     """(시각, 음색, 인자, 크기, 좌우 -1..1) 목록. hush 구간에는 새 음을 시작하지 않는다."""
     notes, ends = [], [*starts[1:], duration]
     quiet = lambda at: hush[0] <= at < hush[1]
-    for (chords, parts), begin, end in zip(SCENES, starts, ends):
+    for (chords, parts), begin, end in zip(scenes, starts, ends):
         for index in range(math.ceil((end - begin) / CHORD)):
             at, tones = begin + index * CHORD, chords[index % len(chords)]
             if not quiet(at):
@@ -92,10 +92,10 @@ def score(starts, hush, duration):
     return notes
 
 
-def write_wav(path, starts, hush, duration):
+def write_wav(path, starts, hush, duration, scenes=SCENES):
     total = int(duration * RATE)
     sides, cache = [array("d", bytes(8 * total)) for _ in range(2)], {}
-    for at, make, args, gain, side in score(starts, hush, duration):
+    for at, make, args, gain, side in score(starts, hush, duration, scenes):
         if (make, args) not in cache:
             cache[make, args] = make(*args)
         first = round(at * RATE)

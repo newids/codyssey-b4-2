@@ -97,7 +97,7 @@ def font_faces():
 def render_html(data):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     html = read_text(HERE / "template.html")
-    for slot, name in (("/*MOVES*/", "moves.js"), ("/*SCENES*/", "scenes.js")):
+    for slot, name in (("/*TOOLS*/", "tools.js"), ("/*MOVES*/", "moves.js"), ("/*SCENES*/", "scenes.js")):
         html = html.replace(slot, read_text(HERE / name))
     return html.replace("/*FONTS*/", font_faces()).replace("/*DATA*/null", payload)
 
@@ -111,7 +111,9 @@ def open_page(playwright, html_path):
 
 
 def grab(page, at, kind="image/jpeg"):
-    return base64.b64decode(page.evaluate("([t,k])=>window.frame(t,k)", [at, kind]).split(",", 1)[1])
+    """그 시각의 화면. 화면이 바로 앞 호출과 같다고 페이지가 null 로 알리면 None."""
+    shot = page.evaluate("([t,k])=>window.frame(t,k)", [at, kind])
+    return shot and base64.b64decode(shot.split(",", 1)[1])
 
 
 def render_part(html_path, target, first, last):
@@ -123,15 +125,19 @@ def render_part(html_path, target, first, last):
                "-vf", "scale=out_range=tv,format=yuv420p", str(target)]
     with sync_playwright() as playwright, subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
         page = open_page(playwright, html_path)
+        shot = b""
         for index in range(first, last):
-            encoder.stdin.write(grab(page, index / FPS))
+            shot = grab(page, index / FPS) or shot
+            encoder.stdin.write(shot)
         encoder.stdin.close()
     if encoder.returncode:
         raise RuntimeError(f"ffmpeg 실패 (종료 코드 {encoder.returncode})")
 
 
-def render_video(html_path, duration, audio, folder, target):
-    from soundtrack import write_mix
+def render_video(html_path, duration, audio, folder, target, write_mix=None):
+    """write_mix 를 넘기면 이 영상의 소리 대신 그것으로 만든다 (평가 답변 영상)."""
+    if write_mix is None:
+        from soundtrack import write_mix
 
     total = round(duration * FPS)
     workers = max(1, min(MAX_WORKERS, (os.cpu_count() or 2) // 2))

@@ -1,4 +1,4 @@
-# 시연 재생기(demo/player/index.html)와 모션 그래픽 영상을 GitHub Pages 에 배포한다.
+# 시연 재생기(demo/player), 가이드 영상(demo/video), 평가 답변 영상(demo/evaluation)을 GitHub Pages 에 배포한다.
 # mp4 는 저장소에 두지 않고 여기서 녹화한다. 영상에 영향을 주는 파일이 그대로면 캐시에 있는 파일을 쓴다.
 name: Deploy demo player
 
@@ -24,7 +24,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60  # 두 영상을 모두 새로 녹화하는 경우까지 잡은 시간
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -40,20 +40,33 @@ jobs:
           path: demo/video/walkthrough.mp4
           # 영상에 영향을 주는 파일을 빠뜨리면 옛 영상이 배포된다. 이 파일은 playwright 버전 때문에 넣는다.
           key: video-${{ hashFiles('demo/video/*.py', 'demo/video/*.js', 'demo/video/template.html', 'demo/video/fonts/**', 'demo/video/narration.json', 'demo/video/narration/**', 'demo/player/records.py', 'demo/player/recordings/**', 'docs/evidence/**', '.github/workflows/pages.yml') }}
-      - name: Record video
-        if: steps.video.outputs.cache-hit != 'true'
+      - name: Restore recorded evaluation video
+        id: evaluation
+        uses: actions/cache@v6
+        with:
+          path: demo/evaluation/evaluation.mp4
+          # demo/video 에서 함께 쓰는 파일(도구, 글꼴, 음악, 녹화 코드)도 넣는다.
+          key: evaluation-${{ hashFiles('demo/evaluation/*.py', 'demo/evaluation/*.js', 'demo/evaluation/stage.html', 'demo/evaluation/content.json', 'demo/evaluation/narration/**', 'demo/video/build_motion.py', 'demo/video/music.py', 'demo/video/sound.py', 'demo/video/soundtrack.py', 'demo/video/tools.js', 'demo/video/moves.js', 'demo/video/fonts/**', 'demo/player/records.py', 'demo/player/recordings/**', '.github/workflows/pages.yml') }}
+      - name: Install recorder
+        if: steps.video.outputs.cache-hit != 'true' || steps.evaluation.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq ffmpeg
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q playwright==1.66.1
           "$RUNNER_TEMP/venv/bin/playwright" install --with-deps chromium
-          "$RUNNER_TEMP/venv/bin/python" demo/video/build_motion.py
+      - name: Record video
+        if: steps.video.outputs.cache-hit != 'true'
+        run: '"$RUNNER_TEMP/venv/bin/python" demo/video/build_motion.py'
+      - name: Record evaluation video
+        if: steps.evaluation.outputs.cache-hit != 'true'
+        run: '"$RUNNER_TEMP/venv/bin/python" demo/evaluation/build_evaluation.py --video'
       - name: Prepare site
         run: |
-          mkdir -p _site/video
+          mkdir -p _site/video _site/evaluation
           cp demo/player/index.html _site/index.html
           cp demo/video/index.html demo/video/walkthrough.mp4 _site/video/
+          cp demo/evaluation/index.html demo/evaluation/evaluation.mp4 _site/evaluation/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

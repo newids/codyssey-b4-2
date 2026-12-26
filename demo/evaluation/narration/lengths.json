@@ -1,0 +1,334 @@
+{
+ "intro": {
+  "hash": "d2f66262253892bd",
+  "seconds": 8.5
+ },
+ "group-1": {
+  "hash": "a11b8be3ada2bda3",
+  "seconds": 2.04
+ },
+ "1-1-ask": {
+  "hash": "915f33a0bd0baf0f",
+  "seconds": 2.97
+ },
+ "1-1-1": {
+  "hash": "26df888f9442819f",
+  "seconds": 4.6
+ },
+ "1-1-2": {
+  "hash": "69dc5db0914e8345",
+  "seconds": 5.5
+ },
+ "1-1-3": {
+  "hash": "74ae0a24281711a3",
+  "seconds": 6.1
+ },
+ "1-2-ask": {
+  "hash": "1222bbf78a732207",
+  "seconds": 2.93
+ },
+ "1-2-1": {
+  "hash": "63b32a33ed6e46b0",
+  "seconds": 8.5
+ },
+ "1-2-2": {
+  "hash": "d1af2b7007cfbe7e",
+  "seconds": 5.9
+ },
+ "1-3-ask": {
+  "hash": "d7573a51e1b348e9",
+  "seconds": 3.2
+ },
+ "1-3-1": {
+  "hash": "767df10da7dbeadb",
+  "seconds": 5.3
+ },
+ "1-3-2": {
+  "hash": "1cc848f237ba9ddf",
+  "seconds": 7.7
+ },
+ "1-4-ask": {
+  "hash": "4053e506fb52a450",
+  "seconds": 2.98
+ },
+ "1-4-1": {
+  "hash": "518b07c4e84fe754",
+  "seconds": 9.4
+ },
+ "1-4-2": {
+  "hash": "073d627bd19ad9e1",
+  "seconds": 5.6
+ },
+ "1-5-ask": {
+  "hash": "84513aaed8b8dfc5",
+  "seconds": 2.76
+ },
+ "1-5-1": {
+  "hash": "269836a038fb6ccb",
+  "seconds": 3.8
+ },
+ "1-5-2": {
+  "hash": "7a8285fa24435313",
+  "seconds": 6.3
+ },
+ "1-5-3": {
+  "hash": "933ae1942b6bde9e",
+  "seconds": 3.8
+ },
+ "1-6-ask": {
+  "hash": "4d0ca1c77f75b9e3",
+  "seconds": 3.3
+ },
+ "1-6-1": {
+  "hash": "92a846f2c9c54ac9",
+  "seconds": 6.9
+ },
+ "1-6-2": {
+  "hash": "6d3d547d364bd3bc",
+  "seconds": 5.8
+ },
+ "1-7-ask": {
+  "hash": "52603b63d6a64e6e",
+  "seconds": 2.23
+ },
+ "1-7-1": {
+  "hash": "97458bbdba37717f",
+  "seconds": 5.2
+ },
+ "1-7-2": {
+  "hash": "7d350ac79b9195a0",
+  "seconds": 5.6
+ },
+ "1-8-ask": {
+  "hash": "8ad1049be50e7375",
+  "seconds": 3.3
+ },
+ "1-8-1": {
+  "hash": "b36e612cfab075fa",
+  "seconds": 5.5
+ },
+ "1-8-2": {
+  "hash": "eb821653012af51a",
+  "seconds": 5.0
+ },
+ "group-2": {
+  "hash": "8eb96005cda101ba",
+  "seconds": 2.14
+ },
+ "2-1-ask": {
+  "hash": "173e66c5886ce961",
+  "seconds": 2.32
+ },
+ "2-1-1": {
+  "hash": "5ef37b2378fb39a4",
+  "seconds": 5.8
+ },
+ "2-1-2": {
+  "hash": "71acd96da69b5dd2",
+  "seconds": 5.4
+ },
+ "2-1-3": {
+  "hash": "0cf251bfffd35905",
+  "seconds": 6.1
+ },
+ "2-2-ask": {
+  "hash": "d14e7f047ded0ec6",
+  "seconds": 2.79
+ },
+ "2-2-1": {
+  "hash": "cd6fb7b9845ce6dc",
+  "seconds": 7.6
+ },
+ "2-2-2": {
+  "hash": "c452712622883b74",
+  "seconds": 4.1
+ },
+ "2-2-3": {
+  "hash": "c79ba6118ed944f3",
+  "seconds": 6.0
+ },
+ "2-3-ask": {
+  "hash": "4df7fe64f546f0ac",
+  "seconds": 3.2
+ },
+ "2-3-1": {
+  "hash": "dd59960bc2f2e3bf",
+  "seconds": 4.6
+ },
+ "2-3-2": {
+  "hash": "a2fdf8cfe14c1462",
+  "seconds": 5.1
+ },
+ "2-3-3": {
+  "hash": "8ae899b21af00936",
+  "seconds": 3.5
+ },
+ "2-3-4": {
+  "hash": "75d0d5c0ccb4faee",
+  "seconds": 5.2
+ },
+ "group-3": {
+  "hash": "6e1de5c2976008a7",
+  "seconds": 2.05
+ },
+ "3-1-ask": {
+  "hash": "4cd3387be99d20fd",
+  "seconds": 3.2
+ },
+ "3-1-1": {
+  "hash": "8f5f57588d20eb73",
+  "seconds": 7.2
+ },
+ "3-1-2": {
+  "hash": "718d262199190a3c",
+  "seconds": 6.3
+ },
+ "3-2-ask": {
+  "hash": "b4295a56d945b7b5",
+  "seconds": 2.9
+ },
+ "3-2-1": {
+  "hash": "db7eb83e8cbea82a",
+  "seconds": 7.5
+ },
+ "3-2-2": {
+  "hash": "cb8ec7bbbc5295be",
+  "seconds": 7.2
+ },
+ "3-3-ask": {
+  "hash": "af9ef08f1af02f07",
+  "seconds": 1.8
+ },
+ "3-3-1": {
+  "hash": "24733d1fa41cd435",
+  "seconds": 6.2
+ },
+ "3-3-2": {
+  "hash": "6bb6d30e11e60be8",
+  "seconds": 7.2
+ },
+ "3-3-3": {
+  "hash": "3d5ecac9ddfb01d0",
+  "seconds": 5.7
+ },
+ "3-4-ask": {
+  "hash": "cf36e7d670012544",
+  "seconds": 2.37
+ },
+ "3-4-1": {
+  "hash": "bda5e3f05c55bf5f",
+  "seconds": 4.7
+ },
+ "3-4-2": {
+  "hash": "25dc9ff978a1767f",
+  "seconds": 3.8
+ },
+ "3-4-3": {
+  "hash": "df519097cc1055d0",
+  "seconds": 7.4
+ },
+ "group-4": {
+  "hash": "40e561aaff42d2e7",
+  "seconds": 1.85
+ },
+ "4-1-ask": {
+  "hash": "066a7fa6f0b7bfb4",
+  "seconds": 4.2
+ },
+ "4-1-1": {
+  "hash": "2fa136828922eee9",
+  "seconds": 5.6
+ },
+ "4-1-2": {
+  "hash": "a12533952235aec0",
+  "seconds": 2.75
+ },
+ "4-1-3": {
+  "hash": "e6456a15ae5cb550",
+  "seconds": 6.3
+ },
+ "4-2-ask": {
+  "hash": "c7265c0f13dd81d3",
+  "seconds": 2.95
+ },
+ "4-2-1": {
+  "hash": "3142dabba5143ceb",
+  "seconds": 0.7
+ },
+ "4-2-2": {
+  "hash": "8003015d507b6322",
+  "seconds": 6.8
+ },
+ "4-2-3": {
+  "hash": "05dd857d1dae48ed",
+  "seconds": 6.0
+ },
+ "4-3-ask": {
+  "hash": "19650d18b2717cf2",
+  "seconds": 2.81
+ },
+ "4-3-1": {
+  "hash": "fea1c08f4e408576",
+  "seconds": 6.9
+ },
+ "4-3-2": {
+  "hash": "e89c84cc6b1943d6",
+  "seconds": 4.9
+ },
+ "4-3-3": {
+  "hash": "d91475840c6ae588",
+  "seconds": 5.9
+ },
+ "4-4-ask": {
+  "hash": "87484c0099458bb9",
+  "seconds": 2.53
+ },
+ "4-4-1": {
+  "hash": "f9552423c8f63855",
+  "seconds": 5.5
+ },
+ "4-4-2": {
+  "hash": "9c3db3cb2f51798c",
+  "seconds": 4.8
+ },
+ "4-4-3": {
+  "hash": "3609440d03687f09",
+  "seconds": 5.4
+ },
+ "4-5-ask": {
+  "hash": "08859c478dc0cd24",
+  "seconds": 3.2
+ },
+ "4-5-1": {
+  "hash": "2eea045e2fc9668a",
+  "seconds": 4.4
+ },
+ "4-5-2": {
+  "hash": "b1765c0262329391",
+  "seconds": 4.1
+ },
+ "4-5-3": {
+  "hash": "60a6528bb2d2c1ad",
+  "seconds": 3.4
+ },
+ "4-6-ask": {
+  "hash": "deb10f57a2903d7e",
+  "seconds": 2.85
+ },
+ "4-6-1": {
+  "hash": "cec0ef9eeddcb2f5",
+  "seconds": 8.7
+ },
+ "4-6-2": {
+  "hash": "3a5f93d33d089493",
+  "seconds": 3.4
+ },
+ "4-6-3": {
+  "hash": "c17d01f755bf4ed5",
+  "seconds": 4.4
+ },
+ "outro": {
+  "hash": "da24638d9aeb7adb",
+  "seconds": 8.1
+ }
+}
